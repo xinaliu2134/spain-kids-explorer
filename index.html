@@ -1,0 +1,3294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spain Kids Explorer &middot; 西班牙亲子探索</title>
+  <meta name="description" content="Family-friendly venues across Spain. Interactive trilingual map for families with kids. 西班牙亲子友好场地互动地图。">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧒</text></svg>">
+  <link rel="canonical" href="https://xinaliu2134.github.io/spain-kids-explorer/">
+  <meta property="og:title" content="Spain Kids Explorer &middot; 西班牙亲子探索">
+  <meta property="og:description" content="Family-friendly venues across Spain. Interactive trilingual map for families with kids. 西班牙亲子友好场地互动地图。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://xinaliu2134.github.io/spain-kids-explorer/">
+  <meta property="og:site_name" content="Spain Kids Explorer">
+  <meta name="twitter:card" content="summary">
+  <link rel="preload" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" as="script">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <style>
+    :root {
+      --bg:           #F2F4F8;
+      --surface:      #FFFFFF;
+      --primary:      #E05A1E;
+      --primary-light:#FFF0E9;
+      --primary-dark: #B84515;
+      --navy:         #1A2B4A;
+      --teal:         #0EA5A0;
+      --text:         #1A2B4A;
+      --text-secondary: #5A6A84;
+      --text-muted:   #9AA5B8;
+      --border:       #CBD5E1;
+      --border-light: #E2E8F0;
+      --shadow-sm:    0 1px 3px rgba(26,43,74,.12), 0 0 0 1px rgba(26,43,74,.04);
+      --shadow-md:    0 4px 12px rgba(26,43,74,.16), 0 0 0 1px rgba(26,43,74,.06);
+      --shadow-lg:    0 8px 24px rgba(26,43,74,.20), 0 0 0 1px rgba(26,43,74,.08);
+      --radius-sm:    6px;
+      --radius-md:    12px;
+      --radius-lg:    18px;
+      --radius-xl:    24px;
+      font-family: 'Inter', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* -- CROSS NAV -- */
+    .cross-nav {
+      background: #111827;
+      padding: 6px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+      z-index: 101;
+    }
+    .cross-nav a {
+      color: rgba(255,255,255,.6);
+      text-decoration: none;
+      transition: color .15s;
+    }
+    .cross-nav a:hover { color: #fff; }
+    .cross-nav .active-site {
+      color: #fff;
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 1px;
+    }
+
+    /* -- HEADER -- */
+    header {
+      background: var(--navy);
+      padding: 0 20px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: var(--primary);
+      border-radius: 10px;
+      display: grid; place-items: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .logo-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+    .logo-text-en {
+      font-size: 13px; font-weight: 700;
+      color: #FFFFFF; letter-spacing: .5px;
+    }
+    .logo-text-zh {
+      font-size: 11px; font-weight: 400;
+      color: rgba(255,255,255,.55);
+    }
+
+    .header-search {
+      flex: 1;
+      max-width: 480px;
+      position: relative;
+    }
+    .header-search input {
+      width: 100%;
+      background: rgba(255,255,255,.12);
+      border: 2px solid rgba(255,255,255,.2);
+      border-radius: var(--radius-md);
+      padding: 8px 40px 8px 36px;
+      font-size: 14px;
+      color: #fff;
+      outline: none;
+      transition: background .2s, border-color .2s;
+    }
+    .header-search input::placeholder { color: rgba(255,255,255,.5); }
+    .header-search input:focus {
+      background: rgba(255,255,255,.18);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(224,90,30,.25);
+    }
+    .header-search .search-icon {
+      position: absolute; left: 10px; top: 50%;
+      transform: translateY(-50%);
+      color: rgba(255,255,255,.45); font-size: 15px;
+      pointer-events: none;
+    }
+    .header-search .clear-btn {
+      position: absolute; right: 8px; top: 50%;
+      transform: translateY(-50%);
+      background: none; border: none; cursor: pointer;
+      color: rgba(255,255,255,.4); font-size: 16px;
+      padding: 2px 4px; display: none;
+      transition: color .15s;
+    }
+    .header-search .clear-btn:hover { color: rgba(255,255,255,.8); }
+    .header-search input:not(:placeholder-shown) ~ .clear-btn { display: block; }
+
+    /* Autocomplete dropdown */
+    .autocomplete {
+      position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      max-height: 240px; overflow-y: auto;
+      z-index: 200; display: none;
+    }
+    .autocomplete.open { display: block; }
+    .autocomplete-item {
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text);
+      display: flex; align-items: center; gap: 8px;
+      transition: background .12s;
+    }
+    .autocomplete-item:hover, .autocomplete-item.focused {
+      background: var(--primary-light);
+    }
+    .autocomplete-item .region-type {
+      margin-left: auto;
+      font-size: 11px; color: var(--text-muted);
+    }
+
+    .header-spacer { flex: 1; }
+
+    .lang-toggle {
+      display: flex;
+      background: rgba(255,255,255,.1);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .lang-btn {
+      background: none; border: none; cursor: pointer;
+      color: rgba(255,255,255,.5);
+      font-size: 12px; font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      transition: background .15s, color .15s;
+    }
+    .lang-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* -- FILTERS -- */
+    .filter-bar {
+      background: var(--surface);
+      border-bottom: 2px solid var(--border);
+      padding: 0 20px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      flex-shrink: 0;
+      scrollbar-width: none;
+    }
+    .filter-bar::-webkit-scrollbar { display: none; }
+
+    .filter-label {
+      font-size: 12px; font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .filter-chip {
+      display: flex; align-items: center; gap: 5px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 12px; font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all .15s;
+      user-select: none;
+    }
+    .filter-chip:hover { border-color: var(--primary); color: var(--primary); }
+    .filter-chip.active {
+      color: #fff;
+      border-color: transparent;
+    }
+    .filter-chip.no-data {
+      opacity: 0.45;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    /* -- MAIN LAYOUT -- */
+    .main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      overflow: hidden;
+    }
+
+    /* -- SIDEBAR -- */
+    .sidebar {
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-right: 2px solid var(--border);
+    }
+
+    .sidebar-header {
+      padding: 16px 20px 12px;
+      background: var(--surface);
+      border-bottom: 2px solid var(--border-light);
+      flex-shrink: 0;
+    }
+    .result-count {
+      font-size: 13px; color: var(--text-secondary);
+    }
+    .result-count strong { color: var(--text); }
+
+    .venue-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      contain: layout style;
+      will-change: scroll-position;
+    }
+    .venue-list::-webkit-scrollbar { width: 4px; }
+    .venue-list::-webkit-scrollbar-track { background: transparent; }
+    .venue-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .venue-card {
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      border: none;
+      cursor: pointer;
+      transition: box-shadow .15s, transform .12s;
+      box-shadow: var(--shadow-sm);
+      contain: content;
+      position: relative;
+    }
+    .venue-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+    .venue-card.active {
+      box-shadow: 0 0 0 2px var(--primary), var(--shadow-md);
+    }
+
+    .venue-card-top {
+      display: flex; align-items: flex-start; gap: 11px;
+    }
+    .venue-icon {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .venue-info { flex: 1; min-width: 0; }
+    .venue-name {
+      font-size: 14px; font-weight: 600;
+      color: var(--text);
+      line-height: 1.3;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    .venue-name-zh {
+      font-size: 12px; color: var(--text-secondary);
+      margin-top: 2px;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+    }
+    .venue-meta {
+      margin-top: 8px;
+      display: flex; align-items: center; gap: 6px;
+      flex-wrap: wrap;
+    }
+    .venue-tag {
+      font-size: 11px; font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    .venue-address {
+      font-size: 11px; color: var(--text-muted);
+      display: flex; align-items: center; gap: 4px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .venue-address svg { flex-shrink: 0; }
+
+    .venue-actions {
+      margin-top: 10px;
+      display: flex; gap: 6px;
+    }
+    .btn-website {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-light);
+      border: none; border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background .15s;
+    }
+    .btn-website:hover { background: #fde0cd; }
+    .btn-map {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    .btn-map:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-nav {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 600;
+      color: #fff;
+      background: #4285F4;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background .15s;
+    }
+    .btn-nav:hover { background: #3367D6; }
+
+    .load-more-btn {
+      margin: 8px 0 16px;
+      width: 100%;
+      padding: 10px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 13px; font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .load-more-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    .skeleton {
+      background: linear-gradient(90deg, var(--bg) 25%, #f0f2f5 50%, var(--bg) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite;
+      border-radius: 6px;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .skeleton-card { padding: 14px; }
+
+    .empty-state {
+      flex: 1;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 40px 20px;
+      text-align: center;
+      gap: 12px;
+    }
+    .empty-state-icon { font-size: 48px; }
+    .empty-state h3 { font-size: 16px; font-weight: 600; color: var(--text); }
+    .empty-state p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+    .empty-suggestions {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      justify-content: center;
+      margin-top: 8px;
+    }
+    .empty-suggestion {
+      background: var(--primary-light); color: var(--primary);
+      border: none; border-radius: 20px;
+      padding: 5px 14px; font-size: 12px; font-weight: 500;
+      cursor: pointer; transition: background .15s;
+    }
+    .empty-suggestion:hover { background: #fde0cd; }
+
+    #map {
+      width: 100%; height: 100%;
+      z-index: 1;
+    }
+
+    .leaflet-popup-content-wrapper {
+      border-radius: var(--radius-md) !important;
+      box-shadow: var(--shadow-lg) !important;
+      border: 2px solid var(--border);
+      padding: 0 !important;
+      overflow: hidden;
+    }
+    .leaflet-popup-content {
+      margin: 0 !important;
+      width: 260px !important;
+    }
+    .leaflet-popup-tip-container { margin-top: -1px; }
+
+    .popup-content { padding: 14px; }
+    .popup-header {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+    }
+    .popup-icon {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .popup-name { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.3; }
+    .popup-name-zh { font-size: 12px; color: var(--text-secondary); }
+    .popup-address {
+      font-size: 12px; color: var(--text-muted);
+      margin-bottom: 10px; line-height: 1.4;
+    }
+    .popup-website {
+      display: block; text-align: center;
+      background: var(--primary); color: white;
+      border-radius: 8px; padding: 7px;
+      font-size: 12px; font-weight: 600;
+      text-decoration: none;
+      transition: background .15s;
+    }
+    .popup-website:hover { background: var(--primary-dark); }
+
+    .map-marker {
+      width: 34px; height: 34px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      border: 2.5px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,.35), 0 0 0 1px rgba(0,0,0,.1);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: transform .2s;
+    }
+    .map-marker:hover {
+      transform: rotate(-45deg) scale(1.3);
+      z-index: 1000 !important;
+    }
+    .map-marker-inner {
+      transform: rotate(45deg);
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .map-overlay {
+      position: absolute; inset: 0;
+      background: rgba(242,244,248,.85);
+      backdrop-filter: blur(4px);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 500; gap: 12px;
+      transition: opacity .3s;
+    }
+    .map-overlay.hidden { opacity: 0; pointer-events: none; }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .map-overlay p { font-size: 14px; color: var(--text-secondary); }
+
+    .map-wrapper { position: relative; }
+
+    .toast {
+      position: fixed;
+      top: 76px; left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: var(--radius-md);
+      font-size: 13px; font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s, transform .25s;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .scroll-top-btn {
+      position: absolute;
+      bottom: 18px; right: 18px;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      box-shadow: var(--shadow-md);
+      cursor: pointer;
+      font-size: 18px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      transition: background .15s, transform .15s;
+    }
+    .scroll-top-btn:hover { background: var(--primary-dark); transform: scale(1.1); }
+    .scroll-top-btn.visible { display: flex; }
+
+    .venue-detail-row {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 11px; color: var(--text-muted);
+      margin-top: 4px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .venue-detail-row a {
+      color: var(--primary); text-decoration: none;
+    }
+    .venue-detail-row a:hover { text-decoration: underline; }
+
+    .category-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 8px;
+    }
+    .category-summary-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 10px;
+    }
+
+    .filter-chip-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 9px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 0 5px;
+      line-height: 1;
+    }
+    .filter-chip:not(.active) .filter-chip-count {
+      background: var(--bg);
+      color: var(--text-secondary);
+    }
+    .filter-chip.active .filter-chip-count {
+      background: rgba(255,255,255,.25);
+      color: #fff;
+    }
+
+    .venue-fav-btn {
+      position: absolute; top: 10px; right: 10px;
+      background: none; border: none;
+      font-size: 20px; cursor: pointer;
+      opacity: 0.5; transition: opacity .15s, transform .15s;
+      line-height: 1; padding: 2px;
+      z-index: 2;
+    }
+    .venue-fav-btn:hover { opacity: 0.8; }
+    .venue-fav-btn.favorited { opacity: 1; }
+    .venue-fav-btn.bounce {
+      animation: favBounce .35s ease;
+    }
+    @keyframes favBounce {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.35); }
+      100% { transform: scale(1); }
+    }
+
+    .venue-distance {
+      font-size: 11px; color: var(--teal); font-weight: 600;
+      display: inline-flex; align-items: center; gap: 3px;
+    }
+
+    .nearme-btn {
+      background: none; border: none;
+      color: rgba(255,255,255,.5);
+      font-size: 20px; cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
+      transition: color .15s, background .15s;
+      flex-shrink: 0;
+    }
+    .nearme-btn:hover { color: #fff; background: rgba(255,255,255,.1); }
+    .nearme-btn.active { color: #4FC3F7; }
+
+    .autocomplete-item .venue-result-detail {
+      font-size: 11px; color: var(--text-muted);
+      margin-left: 4px;
+    }
+    .autocomplete-item .venue-emoji {
+      font-size: 16px; flex-shrink: 0;
+    }
+    .autocomplete-section-label {
+      padding: 6px 14px 2px;
+      font-size: 10px; font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    @media (max-width: 768px) {
+      .header-search { max-width: 100%; }
+      .logo-text { display: none; }
+    }
+
+    /* -- AI CHAT WIDGET -- */
+    .chat-fab {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), #F39C12);
+      color: #fff;
+      border: none;
+      box-shadow: 0 4px 16px rgba(224,90,30,.4);
+      cursor: pointer;
+      font-size: 24px;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 9000;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .chat-fab:hover { transform: scale(1.08); box-shadow: 0 6px 24px rgba(224,90,30,.5); }
+    .chat-fab.hidden { display: none; }
+
+    .chat-panel {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      width: 380px;
+      max-height: 520px;
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 12px 48px rgba(26,43,74,.25);
+      z-index: 9001;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .chat-panel.open { display: flex; }
+
+    .chat-header {
+      background: var(--navy);
+      padding: 14px 16px;
+      display: flex; align-items: center; gap: 10px;
+      flex-shrink: 0;
+    }
+    .chat-header-icon {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, var(--primary), #F39C12);
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 16px;
+    }
+    .chat-header-text {
+      flex: 1;
+      color: #fff;
+      font-size: 14px; font-weight: 700;
+    }
+    .chat-header-sub {
+      color: rgba(255,255,255,.5);
+      font-size: 11px; font-weight: 400;
+    }
+    .chat-close {
+      background: none; border: none;
+      color: rgba(255,255,255,.5);
+      font-size: 20px; cursor: pointer;
+      padding: 4px;
+      transition: color .15s;
+    }
+    .chat-close:hover { color: #fff; }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 200px;
+      max-height: 340px;
+    }
+    .chat-messages::-webkit-scrollbar { width: 4px; }
+    .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .chat-msg {
+      max-width: 88%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 13px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .chat-msg.bot {
+      background: var(--bg);
+      color: var(--text);
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    .chat-msg.user {
+      background: var(--primary);
+      color: #fff;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+    .chat-msg.bot a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .chat-msg.bot a:hover { text-decoration: underline; }
+
+    .chat-venue-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      margin: 3px 2px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+    .chat-venue-chip:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .chat-typing {
+      align-self: flex-start;
+      padding: 10px 14px;
+      background: var(--bg);
+      border-radius: 16px;
+      border-bottom-left-radius: 4px;
+      display: flex; gap: 4px;
+    }
+    .chat-typing span {
+      width: 6px; height: 6px;
+      background: var(--text-muted);
+      border-radius: 50%;
+      animation: typingBounce .8s ease-in-out infinite;
+    }
+    .chat-typing span:nth-child(2) { animation-delay: .15s; }
+    .chat-typing span:nth-child(3) { animation-delay: .3s; }
+    @keyframes typingBounce {
+      0%,60%,100% { transform: translateY(0); }
+      30% { transform: translateY(-4px); }
+    }
+
+    .chat-quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 0 16px 8px;
+    }
+    .chat-quick-btn {
+      background: var(--primary-light);
+      color: var(--primary);
+      border: none;
+      border-radius: 16px;
+      padding: 6px 12px;
+      font-size: 12px; font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .chat-quick-btn:hover { background: #fde0cd; }
+
+    .chat-input-area {
+      padding: 12px 16px;
+      border-top: 2px solid var(--border-light);
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .chat-input {
+      flex: 1;
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 8px 14px;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+      font-family: inherit;
+      transition: border-color .2s;
+    }
+    .chat-input:focus { border-color: var(--primary); }
+    .chat-input::placeholder { color: var(--text-muted); }
+    .chat-send {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: background .15s;
+    }
+    .chat-send:hover { background: var(--primary-dark); }
+
+    @media (max-width: 768px) {
+      .chat-panel { width: calc(100vw - 24px); right: 12px; bottom: 12px; max-height: 70vh; }
+      .chat-fab { bottom: 16px; right: 16px; width: 50px; height: 50px; font-size: 22px; }
+    }
+
+    /* -- MOBILE BOTTOM SHEET -- */
+    @media (max-width: 768px) {
+      .main { grid-template-columns: 1fr; grid-template-rows: 1fr; position: relative; }
+      .map-wrapper { order: -1; grid-row: 1; grid-column: 1; }
+      .sidebar {
+        position: fixed; bottom: 0; left: 0; right: 0;
+        z-index: 800;
+        border-radius: 16px 16px 0 0;
+        border-right: none;
+        border-top: none;
+        box-shadow: 0 -4px 24px rgba(26,43,74,.18);
+        transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+        max-height: 90dvh;
+        will-change: transform;
+      }
+      .bottom-sheet-handle {
+        display: flex;
+        justify-content: center;
+        padding: 10px 0 4px;
+        cursor: grab;
+        flex-shrink: 0;
+      }
+      .bottom-sheet-handle::after {
+        content: '';
+        width: 36px; height: 4px;
+        background: var(--border);
+        border-radius: 2px;
+      }
+      .bottom-sheet-handle:active { cursor: grabbing; }
+    }
+    @media (min-width: 769px) {
+      .bottom-sheet-handle { display: none; }
+    }
+
+    /* -- VENUE DETAIL PANEL -- */
+    .venue-detail-panel {
+      position: fixed;
+      top: 0; right: 0; bottom: 0;
+      width: 400px;
+      background: var(--surface);
+      box-shadow: -4px 0 24px rgba(26,43,74,.18);
+      z-index: 900;
+      transform: translateX(100%);
+      transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .venue-detail-panel.open { transform: translateX(0); }
+    .detail-panel-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 2px solid var(--border-light);
+      flex-shrink: 0;
+    }
+    .detail-panel-close {
+      background: none; border: none; cursor: pointer;
+      font-size: 22px; color: var(--text-secondary);
+      padding: 4px 8px; border-radius: 8px;
+      transition: background .15s;
+    }
+    .detail-panel-close:hover { background: var(--bg); }
+    .detail-panel-body {
+      flex: 1; overflow-y: auto; padding: 20px;
+    }
+    .detail-venue-icon {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 28px;
+      margin-bottom: 16px;
+    }
+    .detail-venue-name {
+      font-size: 20px; font-weight: 700; color: var(--text);
+      line-height: 1.3; margin-bottom: 4px;
+    }
+    .detail-venue-name-zh {
+      font-size: 15px; color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+    .detail-category-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12px; font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+    }
+    .detail-info-row {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-light);
+      font-size: 14px; color: var(--text);
+    }
+    .detail-info-row .detail-icon {
+      font-size: 16px; flex-shrink: 0; width: 20px; text-align: center;
+      padding-top: 1px;
+    }
+    .detail-info-row a { color: var(--primary); text-decoration: none; }
+    .detail-info-row a:hover { text-decoration: underline; }
+    .detail-actions {
+      display: flex; flex-direction: column; gap: 10px;
+      margin-top: 20px;
+    }
+    .detail-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 14px; font-weight: 600;
+      cursor: pointer; border: none;
+      text-decoration: none;
+      transition: background .15s, transform .1s;
+    }
+    .detail-btn:hover { transform: translateY(-1px); }
+    .detail-btn:active { transform: translateY(0); }
+    .detail-btn-website {
+      background: var(--primary); color: #fff;
+    }
+    .detail-btn-website:hover { background: var(--primary-dark); }
+    .detail-btn-navigate {
+      background: #4285F4; color: #fff;
+    }
+    .detail-btn-navigate:hover { background: #3367D6; }
+    .detail-btn-favorite {
+      background: var(--bg); color: var(--text);
+      border: 2px solid var(--border);
+    }
+    .detail-btn-favorite:hover { border-color: var(--primary); color: var(--primary); }
+    .detail-btn-favorite.favorited {
+      background: #FEE2E2; color: #DC2626; border-color: #FECACA;
+    }
+
+    @media (max-width: 768px) {
+      .venue-detail-panel {
+        width: 100%; top: auto; bottom: 0;
+        max-height: 90dvh;
+        border-radius: 16px 16px 0 0;
+        transform: translateY(100%);
+      }
+      .venue-detail-panel.open { transform: translateY(0); }
+    }
+
+    /* -- AGE FILTER PILLS -- */
+    .age-filter-group {
+      display: flex; align-items: center; gap: 4px;
+      flex-shrink: 0;
+      margin-left: 4px;
+      padding-left: 8px;
+      border-left: 2px solid var(--border-light);
+    }
+    .age-pill {
+      display: flex; align-items: center; gap: 3px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 11px; font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all .15s;
+      user-select: none;
+    }
+    .age-pill:hover { border-color: var(--primary); color: var(--primary); }
+    .age-pill.active {
+      background: #7C3AED; color: #fff;
+      border-color: #7C3AED;
+    }
+
+    /* -- WEATHER BADGE & BANNER -- */
+    .weather-badge {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 12px; font-weight: 600;
+      color: rgba(255,255,255,.8);
+      background: rgba(255,255,255,.1);
+      border-radius: 8px;
+      padding: 4px 10px;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .weather-banner {
+      background: linear-gradient(135deg, #1e3a5f, #2d5a8e);
+      color: #fff;
+      padding: 8px 20px;
+      display: flex; align-items: center; gap: 12px;
+      font-size: 13px; font-weight: 500;
+      flex-shrink: 0;
+      z-index: 99;
+    }
+    .weather-banner-text { flex: 1; }
+    .weather-banner-btn {
+      background: rgba(255,255,255,.2);
+      color: #fff;
+      border: none; border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 12px; font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+      white-space: nowrap;
+    }
+    .weather-banner-btn:hover { background: rgba(255,255,255,.3); }
+    .weather-banner-close {
+      background: none; border: none;
+      color: rgba(255,255,255,.6);
+      font-size: 18px; cursor: pointer;
+      padding: 2px 6px;
+      transition: color .15s;
+    }
+    .weather-banner-close:hover { color: #fff; }
+  </style>
+</head>
+<body>
+
+<!-- -- CROSS NAV -- -->
+<div class="cross-nav">
+  <a href="https://xinaliu2134.github.io/nana-hub/holland-kids-explorer.html">Holland 🇳🇱</a>
+  <span style="color:rgba(255,255,255,.25)">|</span>
+  <a href="https://xinaliu2134.github.io/belgium-kids-explorer/">Belgium 🇧🇪</a>
+  <span style="color:rgba(255,255,255,.25)">|</span>
+  <a href="https://xinaliu2134.github.io/germany-kids-explorer/">Germany 🇩🇪</a>
+  <span style="color:rgba(255,255,255,.25)">|</span>
+  <a href="https://xinaliu2134.github.io/france-kids-explorer/">France 🇫🇷</a>
+  <span style="color:rgba(255,255,255,.25)">|</span>
+  <a href="https://xinaliu2134.github.io/portugal-kids-explorer/">Portugal 🇵🇹</a>
+  <span style="color:rgba(255,255,255,.25)">|</span>
+  <span class="active-site">Spain 🇪🇸</span>
+</div>
+
+<!-- -- HEADER -- -->
+<header>
+  <a class="logo" href="#" onclick="event.preventDefault(); resetHome();">
+    <div class="logo-icon">🧒</div>
+    <div class="logo-text">
+      <span class="logo-text-en">Spain Kids Explorer</span>
+      <span class="logo-text-zh">西班牙亲子探索</span>
+    </div>
+  </a>
+
+  <div class="header-search">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Search venue or region... 搜索场地或地区..." autocomplete="off">
+    <button class="clear-btn" id="clearBtn" onclick="clearSearch()">&#10005;</button>
+    <div class="autocomplete" id="autocomplete"></div>
+  </div>
+  <button class="nearme-btn" id="nearmeBtn" onclick="activateNearMe()" title="Near Me 我附近">📍</button>
+
+  <div class="weather-badge" id="weatherBadge" style="display:none;"></div>
+
+  <div class="header-spacer"></div>
+
+  <div class="lang-toggle">
+    <button class="lang-btn active" data-lang="en" onclick="setLang('en')">EN</button>
+    <button class="lang-btn" data-lang="zh" onclick="setLang('zh')">中文</button>
+    <button class="lang-btn" data-lang="es" onclick="setLang('es')">ES</button>
+  </div>
+</header>
+
+<!-- -- WEATHER BANNER -- -->
+<div class="weather-banner" id="weatherBanner" style="display:none;">
+  <span class="weather-banner-text" id="weatherBannerText"></span>
+  <button class="weather-banner-btn" id="weatherBannerBtn" onclick="filterIndoorWeather()"></button>
+  <button class="weather-banner-close" onclick="dismissWeatherBanner()">&times;</button>
+</div>
+
+<!-- -- FILTER BAR -- -->
+<div class="filter-bar" id="filterBar">
+  <span class="filter-label" id="filterLabel">Filter:</span>
+</div>
+
+<!-- -- MAIN -- -->
+<div class="main">
+
+  <div class="toast" id="toast"></div>
+
+  <aside class="sidebar" id="sidebarSheet" style="position:relative;">
+    <div class="bottom-sheet-handle" id="bottomSheetHandle"></div>
+    <div class="sidebar-header">
+      <div class="result-count" id="resultCount">
+        <span id="resultCountText">Search a region to discover kids venues</span>
+      </div>
+      <div class="category-summary" id="categorySummary"></div>
+    </div>
+    <div class="empty-state" id="emptyState">
+      <div class="empty-state-icon">🗺️</div>
+      <h3 id="emptyTitle">Explore Spain</h3>
+      <p id="emptyDesc">Search a region or city above to find museums, playgrounds, zoos, theme parks and more for kids.</p>
+      <div class="empty-suggestions">
+        <button class="empty-suggestion" onclick="searchRegion('Madrid')">Madrid</button>
+        <button class="empty-suggestion" onclick="searchRegion('Barcelona')">Barcelona</button>
+        <button class="empty-suggestion" onclick="searchRegion('Valencia')">Valencia</button>
+        <button class="empty-suggestion" onclick="searchRegion('Sevilla')">Sevilla</button>
+        <button class="empty-suggestion" onclick="searchRegion('Málaga')">Malaga</button>
+        <button class="empty-suggestion" onclick="searchRegion('Bilbao')">Bilbao</button>
+      </div>
+    </div>
+    <div class="venue-list" id="venueList" style="display:none"></div>
+    <button class="scroll-top-btn" id="scrollTopBtn" title="Scroll to top">&#8593;</button>
+  </aside>
+
+  <div class="map-wrapper">
+    <div id="map"></div>
+    <div class="map-overlay hidden" id="mapOverlay">
+      <div class="spinner"></div>
+      <p id="loadingText">Loading venues...</p>
+      <p id="loadingHint" style="font-size:12px;color:var(--text-muted);margin-top:4px;"></p>
+    </div>
+  </div>
+
+</div>
+
+<!-- -- VENUE DETAIL PANEL -- -->
+<div class="venue-detail-panel" id="venueDetailPanel">
+  <div class="detail-panel-header">
+    <span style="font-weight:700;font-size:15px;" id="detailPanelTitle">Venue Details</span>
+    <button class="detail-panel-close" onclick="closeDetailPanel()">&times;</button>
+  </div>
+  <div class="detail-panel-body" id="detailPanelBody"></div>
+</div>
+
+<!-- -- AI CHAT WIDGET -- -->
+<button class="chat-fab" id="chatFab" onclick="toggleChat(true)" title="AI Assistant">🧸</button>
+<div class="chat-panel" id="chatPanel">
+  <div class="chat-header">
+    <div class="chat-header-icon">🧸</div>
+    <div>
+      <div class="chat-header-text">Kids Explorer AI</div>
+      <div class="chat-header-sub" id="chatSubtitle">智能亲子出行助手</div>
+    </div>
+    <button class="chat-close" onclick="toggleChat(false)">&#10005;</button>
+  </div>
+  <div class="chat-messages" id="chatMessages"></div>
+  <div class="chat-quick-actions" id="chatQuickActions"></div>
+  <div class="chat-input-area">
+    <input class="chat-input" id="chatInput" placeholder="描述你的需求... e.g. 我在Madrid，孩子3岁，想去室内玩" autocomplete="off">
+    <button class="chat-send" id="chatSend" onclick="handleChatSend()">&#10148;</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" integrity="sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+" crossorigin="anonymous">
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
+<style>
+  .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large {
+    background: rgba(224,90,30,.15) !important;
+  }
+  .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div {
+    background: var(--primary) !important;
+    color: #fff !important;
+    font-weight: 700 !important;
+    font-family: 'Inter', system-ui, sans-serif !important;
+  }
+</style>
+<script>
+// -- CONFIG --
+
+const LANG = { current: 'en' };
+
+const T = {
+  en: {
+    filterLabel: 'Category:',
+    allLabel: 'All',
+    searching: 'Searching... (may take 10-40s)',
+    loadingVenues: 'Loading venues...',
+    loadingHint: 'Querying OpenStreetMap, usually 10-40s',
+    found: (n, region) => `<strong>${n}</strong> venues in <strong>${region}</strong>`,
+    notFound: 'No venues found. Try a different region.',
+    emptyTitle: 'Explore Spain',
+    emptyDesc: 'Search a region or city above to find museums, playgrounds, zoos, theme parks and more for kids.',
+    noWebsite: 'No website',
+    website: '🔗 Official Website',
+    navigate: '🧭 Navigate',
+    flyTo: '📍 Show on map',
+    loadMore: 'Load more',
+    regionNotFound: 'Region not found. Try a Spanish city or region name.',
+    searchPlaceholder: 'Search venue or region... e.g. PortAventura, Madrid',
+    resultLabel: 'Search a region to discover kids venues',
+    favoritesLabel: 'Favorites',
+    nearMe: 'Near Me',
+    nearMeSearching: 'Getting your location...',
+    nearMePermDenied: 'Location access denied. Enable it in browser settings to use Near Me.',
+    nearMeError: 'Could not get your location. Please try again.',
+    weatherBannerText: 'Rainy? Try indoor activities!',
+    weatherBannerBtn: 'Show indoor venues',
+    searchRegionFirst: 'Search a region first',
+    searchRegionFirstDesc: (catName) => `Type a city or region in the search bar above, then filter by "${catName}"`,
+    browseCategory: (catName) => `Search a region to browse ${catName}`,
+    browseCategoryDesc: 'Type a city or region above - results will be filtered to this category.',
+    noInRegion: (catName, region) => `No ${catName} in ${region}`,
+    tryOtherCategory: 'Try a different category or search another region.',
+    venuesSection: 'Venues',
+    regionsSection: 'Regions',
+    nearMeLocationType: 'Location',
+    featuredRegion: 'Featured Spain Venues',
+    allCountry: 'All Spain',
+    allCountryCat: (catName) => `${catName} - All Spain`,
+    yourLocation: 'Your location',
+    sortedByDistance: 'Sorted by distance',
+    showingIndoor: 'Showing indoor venues',
+    venueDetails: 'Venue Details',
+    visitWebsite: 'Visit Website',
+    navigateTo: 'Navigate',
+    favorited: 'Favorited',
+    addFavorite: 'Add to Favorites',
+  },
+  zh: {
+    filterLabel: '种类：',
+    allLabel: '全部',
+    searching: '搜索中... (通常需要10-40秒)',
+    loadingVenues: '正在加载场地...',
+    loadingHint: '正在查询 OpenStreetMap，通常需要 10-40 秒',
+    found: (n, region) => `<strong>${region}</strong> 共找到 <strong>${n}</strong> 个亲子场地`,
+    notFound: '未找到相关场地，请尝试其他地区。',
+    emptyTitle: '探索西班牙亲子场地',
+    emptyDesc: '在上方搜索自治区或城市，找到博物馆、游乐场、动物园、主题公园等亲子活动场所。',
+    noWebsite: '暂无官网',
+    website: '🔗 官方网站',
+    navigate: '🧭 导航',
+    flyTo: '📍 在地图上显示',
+    loadMore: '加载更多',
+    regionNotFound: '未找到该地区，请输入西班牙城市或自治区名称。',
+    searchPlaceholder: '搜索场地或地区... 如 巴塞罗那, Madrid',
+    resultLabel: '搜索地区以发现亲子场地',
+    favoritesLabel: '收藏',
+    nearMe: '我附近',
+    nearMeSearching: '正在获取位置...',
+    nearMePermDenied: '位置访问被拒绝，请在浏览器设置中允许以使用"我附近"功能。',
+    nearMeError: '无法获取位置，请重试。',
+    weatherBannerText: '下雨天？试试室内活动！',
+    weatherBannerBtn: '查看室内场地',
+    searchRegionFirst: '请先搜索地区',
+    searchRegionFirstDesc: (catName) => `在上方搜索框输入城市或自治区，再按「${catName}」筛选`,
+    browseCategory: (catName) => `搜索地区，查看全部${catName}`,
+    browseCategoryDesc: '在上方搜索框输入城市或自治区，立即筛选该种类',
+    noInRegion: (catName, region) => `${region} 暂无${catName}`,
+    tryOtherCategory: '试试其他分类，或搜索其他地区。',
+    venuesSection: '场地',
+    regionsSection: '地区',
+    nearMeLocationType: '定位',
+    featuredRegion: '西班牙精选场地',
+    allCountry: '西班牙全境',
+    allCountryCat: (catName) => `${catName} - 西班牙全境`,
+    yourLocation: '你的位置',
+    sortedByDistance: '已按距离排序',
+    showingIndoor: '已筛选室内活动场地',
+    venueDetails: '场地详情',
+    visitWebsite: '访问官方网站',
+    navigateTo: '导航前往',
+    favorited: '已收藏',
+    addFavorite: '收藏',
+  },
+  es: {
+    filterLabel: 'Categoria:',
+    allLabel: 'Todos',
+    searching: 'Buscando... (10-40s)',
+    loadingVenues: 'Cargando lugares...',
+    loadingHint: 'Consultando OpenStreetMap, normalmente 10-40s',
+    found: (n, region) => `<strong>${n}</strong> lugares en <strong>${region}</strong>`,
+    notFound: 'No se encontraron lugares. Prueba otra region.',
+    emptyTitle: 'Explorar Espana',
+    emptyDesc: 'Busca una region o ciudad arriba para encontrar museos, parques infantiles, zoos, parques tematicos y mas para ninos.',
+    noWebsite: 'Sin sitio web',
+    website: '🔗 Sitio oficial',
+    navigate: '🧭 Navegar',
+    flyTo: '📍 Ver en el mapa',
+    loadMore: 'Ver mas',
+    regionNotFound: 'Region no encontrada. Prueba con un nombre de ciudad o comunidad autonoma.',
+    searchPlaceholder: 'Buscar lugar o region...',
+    resultLabel: 'Busca una region para descubrir lugares para ninos',
+    favoritesLabel: 'Favoritos',
+    nearMe: 'Cerca de mi',
+    nearMeSearching: 'Obteniendo ubicacion...',
+    nearMePermDenied: 'Acceso a ubicacion denegado. Activalo en los ajustes del navegador.',
+    nearMeError: 'No se pudo obtener tu ubicacion. Intentalo de nuevo.',
+    weatherBannerText: 'Llueve? Prueba actividades de interior!',
+    weatherBannerBtn: 'Ver lugares interiores',
+    searchRegionFirst: 'Busca primero una region',
+    searchRegionFirstDesc: (catName) => `Escribe una ciudad o region arriba, luego filtra por "${catName}"`,
+    browseCategory: (catName) => `Busca una region para ver ${catName}`,
+    browseCategoryDesc: 'Escribe una ciudad o region arriba para filtrar esta categoria.',
+    noInRegion: (catName, region) => `No hay ${catName} en ${region}`,
+    tryOtherCategory: 'Prueba otra categoria o busca otra region.',
+    venuesSection: 'Lugares',
+    regionsSection: 'Regiones',
+    nearMeLocationType: 'Ubicacion',
+    featuredRegion: 'Lugares destacados de Espana',
+    allCountry: 'Toda Espana',
+    allCountryCat: (catName) => `${catName} - Toda Espana`,
+    yourLocation: 'Tu ubicacion',
+    sortedByDistance: 'Ordenado por distancia',
+    showingIndoor: 'Mostrando lugares interiores',
+    venueDetails: 'Detalles del lugar',
+    visitWebsite: 'Visitar sitio web',
+    navigateTo: 'Navegar',
+    favorited: 'Favorito',
+    addFavorite: 'Anadir a favoritos',
+  }
+};
+
+const CATEGORIES = [
+  { id: 'museum',     emoji: '🏛️', color: '#4ECDC4', bg: '#E8FAF8',
+    en: 'Museum',       zh: '博物馆', es: 'Museo',
+    tags: { tourism: ['museum', 'gallery'] } },
+  { id: 'aquarium',   emoji: '🐠', color: '#0077B6', bg: '#E0F4FF',
+    en: 'Aquarium',     zh: '水族馆', es: 'Acuario',
+    tags: { tourism: ['aquarium'] } },
+  { id: 'zoo',        emoji: '🦁', color: '#82B74B', bg: '#EEF7E6',
+    en: 'Zoo',           zh: '动物园', es: 'Zoologico',
+    tags: { tourism: ['zoo'] } },
+  { id: 'children_farm', emoji: '🐑', color: '#A0C878', bg: '#F0F7E6',
+    en: "Children's Farm", zh: '儿童农场', es: 'Granja Escuela',
+    tags: { tourism: ['children_farm'] } },
+  { id: 'theme_park', emoji: '🎡', color: '#E05A1E', bg: '#FFF0E9',
+    en: 'Theme Park',   zh: '主题公园', es: 'Parque Tematico',
+    tags: { tourism: ['theme_park'], leisure: ['water_park', 'amusement_arcade'] } },
+  { id: 'indoor_playground', emoji: '🏠', color: '#FF6B35', bg: '#FFF0E9',
+    en: 'Indoor Playground', zh: '室内游乐场', es: 'Parque Infantil Interior',
+    tags: { leisure: ['indoor_playground'] } },
+  { id: 'playground', emoji: '🛝', color: '#F7DC6F', bg: '#FEFCE8',
+    en: 'Playground',   zh: '游乐场', es: 'Parque Infantil',
+    tags: { leisure: ['playground'] } },
+  { id: 'beach',      emoji: '🏖️', color: '#0EA5A0', bg: '#E0F7F6',
+    en: 'Beach',        zh: '海滩', es: 'Playa',
+    tags: { natural: ['beach'] } },
+  { id: 'nature',     emoji: '🌳', color: '#27AE60', bg: '#E8F8EE',
+    en: 'Nature & Park', zh: '自然公园', es: 'Naturaleza y Parque',
+    tags: { leisure: ['nature_reserve', 'park', 'miniature_golf', 'marina'] } },
+  { id: 'historic',   emoji: '🏰', color: '#8B6914', bg: '#F5EDD5',
+    en: 'Historic',     zh: '历史古迹', es: 'Historico',
+    tags: { historic: ['castle', 'monument', 'fort', 'ruins', 'windmill', 'ship'] } },
+  { id: 'sports',     emoji: '⛸️', color: '#6C5CE7', bg: '#F0EEFF',
+    en: 'Sports',       zh: '运动场', es: 'Deporte',
+    tags: { leisure: ['ice_rink', 'swimming_pool', 'sports_centre'] } },
+  { id: 'theatre',    emoji: '🎭', color: '#E84393', bg: '#FEE9F4',
+    en: 'Theatre & Cinema', zh: '剧院影院', es: 'Teatro y Cine',
+    tags: { amenity: ['theatre', 'cinema', 'arts_centre'] } },
+  { id: 'visitor',    emoji: '🔭', color: '#0369A1', bg: '#E0F2FE',
+    en: 'Visitor Centre', zh: '游客中心', es: 'Centro de Visitantes',
+    tags: { tourism: ['visitor_centre'] } },
+  { id: 'attraction', emoji: '⭐', color: '#F39C12', bg: '#FEF5E7',
+    en: 'Attraction',   zh: '景点', es: 'Atraccion',
+    tags: { tourism: ['attraction'] } },
+  { id: 'chinese_restaurant', emoji: '🥡', color: '#E74C3C', bg: '#FADBD8',
+    en: 'Chinese Restaurant', zh: '中餐厅', es: 'Restaurante Chino',
+    tags: { amenity: ['chinese_restaurant'] } },
+  { id: 'buffet', emoji: '🍱', color: '#8E44AD', bg: '#F4ECF7',
+    en: 'Buffet / All-You-Can-Eat', zh: '自助餐', es: 'Buffet',
+    tags: { amenity: ['buffet_restaurant'] } },
+];
+
+const SPANISH_REGIONS = [
+  // 17 Comunidades Autonomas
+  { name: 'Comunidad de Madrid', type: 'province' },
+  { name: 'Cataluna', type: 'province' },
+  { name: 'Comunidad Valenciana', type: 'province' },
+  { name: 'Andalucia', type: 'province' },
+  { name: 'Pais Vasco', type: 'province' },
+  { name: 'Galicia', type: 'province' },
+  { name: 'Castilla y Leon', type: 'province' },
+  { name: 'Castilla-La Mancha', type: 'province' },
+  { name: 'Canarias', type: 'province' },
+  { name: 'Aragon', type: 'province' },
+  { name: 'Region de Murcia', type: 'province' },
+  { name: 'Islas Baleares', type: 'province' },
+  { name: 'Extremadura', type: 'province' },
+  { name: 'Asturias', type: 'province' },
+  { name: 'Navarra', type: 'province' },
+  { name: 'Cantabria', type: 'province' },
+  { name: 'La Rioja', type: 'province' },
+  // 30+ Cities
+  { name: 'Madrid', nameZh: '马德里', type: 'city' },
+  { name: 'Barcelona', nameZh: '巴塞罗那', type: 'city' },
+  { name: 'Valencia', nameZh: '瓦伦西亚', type: 'city' },
+  { name: 'Sevilla', nameZh: '塞维利亚', type: 'city' },
+  { name: 'Malaga', nameZh: '马拉加', type: 'city' },
+  { name: 'Bilbao', nameZh: '毕尔巴鄂', type: 'city' },
+  { name: 'Granada', nameZh: '格拉纳达', type: 'city' },
+  { name: 'Cordoba', nameZh: '科尔多瓦', type: 'city' },
+  { name: 'San Sebastian', nameZh: '圣塞巴斯蒂安', type: 'city' },
+  { name: 'Palma de Mallorca', nameZh: '帕尔马', type: 'city' },
+  { name: 'Zaragoza', nameZh: '萨拉戈萨', type: 'city' },
+  { name: 'Alicante', nameZh: '阿利坎特', type: 'city' },
+  { name: 'Salamanca', nameZh: '萨拉曼卡', type: 'city' },
+  { name: 'Toledo', nameZh: '托莱多', type: 'city' },
+  { name: 'Santiago de Compostela', nameZh: '圣地亚哥', type: 'city' },
+  { name: 'Girona', nameZh: '赫罗纳', type: 'city' },
+  { name: 'Ibiza', nameZh: '伊维萨', type: 'city' },
+  { name: 'Tenerife', nameZh: '特内里费', type: 'city' },
+  { name: 'Gran Canaria', nameZh: '大加那利', type: 'city' },
+  { name: 'Cadiz', nameZh: '加的斯', type: 'city' },
+  { name: 'Marbella', nameZh: '马贝拉', type: 'city' },
+  { name: 'Tarragona', nameZh: '塔拉戈纳', type: 'city' },
+  { name: 'Segovia', nameZh: '塞戈维亚', type: 'city' },
+  { name: 'Avila', nameZh: '阿维拉', type: 'city' },
+  { name: 'Burgos', nameZh: '布尔戈斯', type: 'city' },
+  { name: 'Leon', nameZh: '莱昂', type: 'city' },
+  { name: 'Oviedo', nameZh: '奥维耶多', type: 'city' },
+  { name: 'Santander', nameZh: '桑坦德', type: 'city' },
+  { name: 'Pamplona', nameZh: '潘普洛纳', type: 'city' },
+  { name: 'Ronda', nameZh: '龙达', type: 'city' },
+];
+
+// -- STATIC VENUES --
+const STATIC_ES_VENUES = [
+  // ══════════════════════════════════════════════════════════════
+  // THEME PARKS (~20)
+  // ══════════════════════════════════════════════════════════════
+  { type:'node',id:2001,lat:41.0864,lon:1.1596, tags:{nameZh:'冒险港世界',name:'PortAventura World',tourism:'theme_park',website:'https://www.portaventuraworld.com','addr:city':'Salou',opening_hours:'Mo-Su 10:00-22:00 (seasonal)'}},
+  { type:'node',id:2002,lat:40.2500,lon:-3.5917, tags:{nameZh:'华纳公园马德里',name:'Parque Warner Madrid',tourism:'theme_park',website:'https://www.parquewarner.com','addr:city':'San Martin de la Vega',opening_hours:'Mo-Su 10:00-21:00 (seasonal)'}},
+  { type:'node',id:2003,lat:37.4081,lon:-5.9989, tags:{nameZh:'魔法岛塞维利亚',name:'Isla Magica',tourism:'theme_park',website:'https://www.islamagica.es','addr:city':'Sevilla',opening_hours:'Mo-Su 11:00-23:00 (seasonal)'}},
+  { type:'node',id:2004,lat:38.5483,lon:-0.1056, tags:{nameZh:'特拉神话',name:'Terra Mitica',tourism:'theme_park',website:'https://www.terramiticapark.com','addr:city':'Benidorm',opening_hours:'Mo-Su 10:00-21:00 (seasonal)'}},
+  { type:'node',id:2005,lat:41.4225,lon:2.1283, tags:{nameZh:'提比达博游乐园',name:'Tibidabo Amusement Park',tourism:'theme_park',website:'https://www.tibidabo.cat','addr:city':'Barcelona',opening_hours:'Sa-Su 11:00-21:00 (seasonal)'}},
+  { type:'node',id:2006,lat:28.0717,lon:-16.7261, tags:{nameZh:'暹罗公园特内里费',name:'Siam Park',tourism:'theme_park',website:'https://www.siampark.net','addr:city':'Costa Adeje - Tenerife',opening_hours:'Mo-Su 10:00-18:00'}},
+  { type:'node',id:2007,lat:38.5350,lon:-0.0900, tags:{nameZh:'水上乐园贝尼多姆',name:'Aqualandia Benidorm',leisure:'water_park',website:'https://www.aqualandia.net','addr:city':'Benidorm',opening_hours:'Mo-Su 10:00-19:00 (seasonal)'}},
+  { type:'node',id:2008,lat:40.5650,lon:-0.9833, tags:{nameZh:'恐龙城特鲁埃尔',name:'Dinopolis Teruel',tourism:'theme_park',website:'https://www.dinopolis.com','addr:city':'Teruel',opening_hours:'Mo-Su 10:00-20:00 (seasonal)'}},
+  { type:'node',id:2009,lat:39.8500,lon:-4.1500, tags:{nameZh:'狂人国西班牙',name:'Puy du Fou Espana',tourism:'theme_park',website:'https://www.puydufou.com/espana','addr:city':'Toledo',opening_hours:'Mo-Su 10:00-22:00 (seasonal)'}},
+  { type:'node',id:2010,lat:40.3892,lon:-3.7225, tags:{nameZh:'法乌尼亚马德里',name:'Faunia Madrid',tourism:'theme_park',website:'https://www.faunia.es','addr:city':'Madrid',opening_hours:'Mo-Su 10:00-20:00'}},
+  { type:'node',id:2011,lat:41.0900,lon:1.1700, tags:{nameZh:'水族馆冒险港',name:'PortAventura Caribe Aquatic Park',leisure:'water_park',website:'https://www.portaventuraworld.com','addr:city':'Salou',opening_hours:'Mo-Su 10:00-19:00 (seasonal)'}},
+  { type:'node',id:2012,lat:40.2600,lon:-3.5800, tags:{nameZh:'华纳海滩水上乐园',name:'Parque Warner Beach',leisure:'water_park',website:'https://www.parquewarner.com','addr:city':'San Martin de la Vega',opening_hours:'Mo-Su 11:00-20:00 (seasonal)'}},
+  { type:'node',id:2013,lat:28.0900,lon:-16.7400, tags:{nameZh:'鹦鹉乐园特内里费',name:'Loro Parque',tourism:'theme_park',website:'https://www.loroparque.com','addr:city':'Puerto de la Cruz - Tenerife',opening_hours:'Mo-Su 08:30-18:45'}},
+  { type:'node',id:2014,lat:27.7700,lon:-15.5700, tags:{nameZh:'棕榈山绿洲大加那利',name:'Palmitos Park',tourism:'theme_park',website:'https://www.palmitospark.es','addr:city':'Maspalomas - Gran Canaria',opening_hours:'Mo-Su 10:00-18:00'}},
+  { type:'node',id:2015,lat:36.8400,lon:-2.4600, tags:{nameZh:'马里帕尔克水上乐园',name:'Mario Park',tourism:'theme_park','addr:city':'Roquetas de Mar',opening_hours:'Mo-Su 10:00-19:00 (seasonal)'}},
+  { type:'node',id:2016,lat:39.9700,lon:-0.0500, tags:{nameZh:'阿夸拉尼亚水上乐园',name:'Aquarama Benicassim',leisure:'water_park','addr:city':'Benicassim',opening_hours:'Mo-Su 10:30-19:00 (seasonal)'}},
+  { type:'node',id:2017,lat:36.7200,lon:-4.3500, tags:{nameZh:'提沃利世界马拉加',name:'Tivoli World',tourism:'theme_park','addr:city':'Benalmadena',opening_hours:'Mo-Su 12:00-23:00 (seasonal)'}},
+  { type:'node',id:2018,lat:41.3800,lon:2.1500, tags:{nameZh:'巴塞罗那水上乐园',name:'Illa Fantasia',leisure:'water_park','addr:city':'Vilassar de Dalt',opening_hours:'Mo-Su 10:00-19:00 (seasonal)'}},
+  { type:'node',id:2019,lat:37.8400,lon:-1.1300, tags:{nameZh:'特拉自然公园',name:'Terra Natura Murcia',tourism:'theme_park',website:'https://www.terranatura.com','addr:city':'Murcia',opening_hours:'Mo-Su 10:00-18:00'}},
+  { type:'node',id:2020,lat:38.3600,lon:-0.5100, tags:{nameZh:'特拉自然公园贝尼多姆',name:'Terra Natura Benidorm',tourism:'theme_park',website:'https://www.terranatura.com','addr:city':'Benidorm',opening_hours:'Mo-Su 10:00-18:00'}},
+
+  // ══════════════════════════════════════════════════════════════
+  // ZOOS / AQUARIUMS (~15)
+  // ══════════════════════════════════════════════════════════════
+  { type:'node',id:2030,lat:40.4175,lon:-3.7700, tags:{nameZh:'马德里动物水族馆',name:'Zoo Aquarium de Madrid',tourism:'zoo',website:'https://www.zoomadrid.com','addr:city':'Madrid',opening_hours:'Mo-Su 10:30-18:00'}},
+  { type:'node',id:2031,lat:41.3750,lon:2.1692, tags:{nameZh:'巴塞罗那动物园',name:'Zoo de Barcelona',tourism:'zoo',website:'https://www.zoobarcelona.cat','addr:city':'Barcelona',opening_hours:'Mo-Su 10:00-17:30'}},
+  { type:'node',id:2032,lat:39.4553,lon:-0.3492, tags:{nameZh:'瓦伦西亚生物公园',name:'Bioparc Valencia',tourism:'zoo',website:'https://www.bioparcvalencia.es','addr:city':'Valencia',opening_hours:'Mo-Su 10:00-18:00'}},
+  { type:'node',id:2033,lat:39.4528,lon:-0.3369, tags:{nameZh:'瓦伦西亚海洋馆',name:"L'Oceanografic Valencia",tourism:'aquarium',website:'https://www.oceanografic.org','addr:city':'Valencia',opening_hours:'Mo-Su 10:00-18:00'}},
+  { type:'node',id:2034,lat:28.4050,lon:-16.5567, tags:{nameZh:'鹦鹉乐园',name:'Loro Parque Tenerife',tourism:'zoo',website:'https://www.loroparque.com','addr:city':'Puerto de la Cruz - Tenerife',opening_hours:'Mo-Su 08:30-18:45'}},
+  { type:'node',id:2035,lat:41.3814,lon:2.1856, tags:{nameZh:'巴塞罗那水族馆',name:'Aquarium Barcelona',tourism:'aquarium',website:'https://www.aquariumbcn.com','addr:city':'Barcelona',opening_hours:'Mo-Su 10:00-20:00'}},
+  { type:'node',id:2036,lat:36.6900,lon:-5.2800, tags:{nameZh:'塞尔沃探险',name:'Selwo Aventura',tourism:'zoo',website:'https://www.selwo.es','addr:city':'Estepona',opening_hours:'Mo-Su 10:00-18:00'}},
+  { type:'node',id:2037,lat:43.3500,lon:-3.8500, tags:{nameZh:'卡巴塞诺自然公园',name:'Parque de la Naturaleza de Cabarceno',tourism:'zoo',website:'https://www.parquedecabarceno.com','addr:city':'Cabarceno - Cantabria',opening_hours:'Mo-Su 09:30-18:00'}},
+  { type:'node',id:2038,lat:36.7200,lon:-4.4200, tags:{nameZh:'塞尔沃海洋公园',name:'Selwo Marina Benalmadena',tourism:'aquarium',website:'https://www.selwo.es','addr:city':'Benalmadena',opening_hours:'Mo-Su 10:00-18:00'}},
+  { type:'node',id:2039,lat:43.3200,lon:-1.9800, tags:{nameZh:'圣塞巴斯蒂安水族馆',name:'Aquarium de San Sebastian',tourism:'aquarium',website:'https://www.aquariumss.com','addr:city':'San Sebastian',opening_hours:'Mo-Su 10:00-19:00'}},
+  { type:'node',id:2040,lat:27.7600,lon:-15.5400, tags:{nameZh:'鳄鱼公园大加那利',name:'Cocodrilo Park',tourism:'zoo','addr:city':'Aguimes - Gran Canaria',opening_hours:'Mo-Su 10:00-17:00'}},
+  { type:'node',id:2041,lat:41.1200,lon:1.2500, tags:{nameZh:'冒险港水族馆',name:'PortAventura Aquarium',tourism:'aquarium','addr:city':'Salou',opening_hours:'Mo-Su 10:00-18:00 (seasonal)'}},
+  { type:'node',id:2042,lat:42.2400,lon:-8.7200, tags:{nameZh:'维戈水族馆',name:'Aquarium de Vigo',tourism:'aquarium','addr:city':'Vigo',opening_hours:'Tu-Su 10:00-14:00, 16:00-20:00'}},
+  { type:'node',id:2043,lat:43.4600,lon:-3.8200, tags:{nameZh:'桑坦德海洋博物馆',name:'Museo Maritimo del Cantabrico',tourism:'aquarium','addr:city':'Santander',opening_hours:'Tu-Su 10:00-19:30'}},
+  { type:'node',id:2044,lat:40.4200,lon:-3.6900, tags:{nameZh:'马德里水族馆',name:'Atlantis Aquarium Madrid',tourism:'aquarium','addr:city':'Madrid',opening_hours:'Mo-Su 10:00-21:00'}},
+
+  // ══════════════════════════════════════════════════════════════
+  // MUSEUMS (~30)
+  // ══════════════════════════════════════════════════════════════
+  { type:'node',id:2060,lat:41.3850,lon:2.1700, tags:{nameZh:'CosmoCaixa巴塞罗那科学馆',name:'CosmoCaixa Barcelona',tourism:'museum',website:'https://www.cosmocaixa.org','addr:city':'Barcelona',opening_hours:'Tu-Su 10:00-20:00'}},
+  { type:'node',id:2061,lat:40.4117,lon:-3.6900, tags:{nameZh:'国家自然科学博物馆',name:'Museo Nacional de Ciencias Naturales',tourism:'museum',website:'https://www.mncn.csic.es','addr:city':'Madrid',opening_hours:'Tu-Fr 10:00-17:00, Sa-Su 10:00-20:00'}},
+  { type:'node',id:2062,lat:40.4138,lon:-3.6921, tags:{nameZh:'普拉多博物馆',name:'Museo del Prado',tourism:'museum',website:'https://www.museodelprado.es','addr:city':'Madrid',opening_hours:'Mo-Sa 10:00-20:00, Su 10:00-19:00'}},
+  { type:'node',id:2063,lat:40.4130,lon:-3.6876, tags:{nameZh:'索菲亚王后艺术中心',name:'Museo Reina Sofia',tourism:'museum',website:'https://www.museoreinasofia.es','addr:city':'Madrid',opening_hours:'Mo,We-Sa 10:00-21:00, Su 10:00-14:30'}},
+  { type:'node',id:2064,lat:40.4200,lon:-3.6930, tags:{nameZh:'马德里蜡像馆',name:'Museo de Cera Madrid',tourism:'museum',website:'https://www.museoceramadrid.com','addr:city':'Madrid',opening_hours:'Mo-Su 10:00-14:30, 16:30-20:30'}},
+  { type:'node',id:2065,lat:41.3900,lon:2.1700, tags:{nameZh:'巴塞罗那巧克力博物馆',name:'Museu de la Xocolata',tourism:'museum',website:'https://www.museuxocolata.cat','addr:city':'Barcelona',opening_hours:'Mo-Sa 10:00-19:00, Su 10:00-15:00'}},
+  { type:'node',id:2066,lat:39.4542,lon:-0.3505, tags:{nameZh:'瓦伦西亚艺术科学城',name:'Ciudad de las Artes y las Ciencias',tourism:'museum',website:'https://www.cac.es','addr:city':'Valencia',opening_hours:'Mo-Su 10:00-18:00'}},
+  { type:'node',id:2067,lat:43.2690,lon:-2.9340, tags:{nameZh:'古根海姆博物馆毕尔巴鄂',name:'Guggenheim Museum Bilbao',tourism:'museum',website:'https://www.guggenheim-bilbao.eus','addr:city':'Bilbao',opening_hours:'Tu-Su 10:00-20:00'}},
+  { type:'node',id:2068,lat:41.4033,lon:2.1744, tags:{nameZh:'巴塞罗那毕加索博物馆',name:'Museu Picasso Barcelona',tourism:'museum',website:'https://www.museupicasso.bcn.cat','addr:city':'Barcelona',opening_hours:'Tu-Su 10:00-19:00'}},
+  { type:'node',id:2069,lat:40.4100,lon:-3.6960, tags:{nameZh:'蒂森博物馆',name:'Museo Thyssen-Bornemisza',tourism:'museum',website:'https://www.museothyssen.org','addr:city':'Madrid',opening_hours:'Mo 12:00-16:00, Tu-Su 10:00-19:00'}},
+  { type:'node',id:2070,lat:41.3700,lon:2.1500, tags:{nameZh:'加泰罗尼亚国家艺术博物馆',name:'MNAC Barcelona',tourism:'museum',website:'https://www.museunacional.cat','addr:city':'Barcelona',opening_hours:'Tu-Sa 10:00-18:00, Su 10:00-15:00'}},
+  { type:'node',id:2071,lat:40.4530,lon:-3.6880, tags:{nameZh:'马德里铁路博物馆',name:'Museo del Ferrocarril Madrid',tourism:'museum',website:'https://www.museodelferrocarril.org','addr:city':'Madrid',opening_hours:'Mo-Fr 09:30-15:00'}},
+  { type:'node',id:2072,lat:41.4140,lon:2.2260, tags:{nameZh:'巴塞罗那科学博物馆',name:'Museu Blau Barcelona',tourism:'museum',website:'https://www.museuciencies.cat','addr:city':'Barcelona',opening_hours:'Tu-Sa 10:00-19:00, Su 10:00-20:00'}},
+  { type:'node',id:2073,lat:43.2600,lon:-2.9500, tags:{nameZh:'毕尔巴鄂海事博物馆',name:'Museo Maritimo de Bilbao',tourism:'museum','addr:city':'Bilbao',opening_hours:'Tu-Su 10:00-18:00'}},
+  { type:'node',id:2074,lat:37.1800,lon:-3.5900, tags:{nameZh:'格拉纳达科学公园',name:'Parque de las Ciencias Granada',tourism:'museum',website:'https://www.parqueciencias.com','addr:city':'Granada',opening_hours:'Tu-Sa 10:00-19:00, Su 10:00-15:00'}},
+  { type:'node',id:2075,lat:40.4530,lon:-3.6930, tags:{nameZh:'马德里儿童博物馆',name:'Micropolix Madrid',tourism:'museum','addr:city':'San Sebastian de los Reyes',opening_hours:'We-Su 11:00-20:00'}},
+  { type:'node',id:2076,lat:41.3870,lon:2.1698, tags:{nameZh:'巴塞罗那海事博物馆',name:'Museu Maritim de Barcelona',tourism:'museum',website:'https://www.mmb.cat','addr:city':'Barcelona',opening_hours:'Mo-Su 10:00-20:00'}},
+  { type:'node',id:2077,lat:39.4700,lon:-0.3600, tags:{nameZh:'瓦伦西亚美术馆',name:'Museo de Bellas Artes Valencia',tourism:'museum','addr:city':'Valencia',opening_hours:'Tu-Su 10:00-20:00'}},
+  { type:'node',id:2078,lat:37.3900,lon:-5.9900, tags:{nameZh:'塞维利亚美术馆',name:'Museo de Bellas Artes de Sevilla',tourism:'museum','addr:city':'Sevilla',opening_hours:'Tu-Sa 09:00-20:00, Su 09:00-15:00'}},
+  { type:'node',id:2079,lat:41.6600,lon:-0.8800, tags:{nameZh:'萨拉戈萨科学博物馆',name:'Museo de Ciencias Naturales de Zaragoza',tourism:'museum','addr:city':'Zaragoza',opening_hours:'Tu-Su 10:00-14:00, 17:00-20:00'}},
+  { type:'node',id:2080,lat:42.8800,lon:-8.5400, tags:{nameZh:'加利西亚人民博物馆圣地亚哥',name:'Museo do Pobo Galego',tourism:'museum','addr:city':'Santiago de Compostela',opening_hours:'Tu-Sa 10:00-14:00, 16:00-20:00'}},
+  { type:'node',id:2081,lat:40.4250,lon:-3.6886, tags:{nameZh:'马德里考古博物馆',name:'Museo Arqueologico Nacional',tourism:'museum',website:'https://www.man.es','addr:city':'Madrid',opening_hours:'Tu-Sa 09:30-20:00, Su 09:30-15:00'}},
+  { type:'node',id:2082,lat:40.4530,lon:-3.6900, tags:{nameZh:'马德里皇家天文台',name:'Real Observatorio de Madrid',tourism:'museum','addr:city':'Madrid',opening_hours:'Fr 09:00-14:00'}},
+  { type:'node',id:2083,lat:39.5730,lon:2.6500, tags:{nameZh:'帕尔马基金会米罗',name:'Fundacio Pilar i Joan Miro Palma',tourism:'museum','addr:city':'Palma de Mallorca',opening_hours:'Tu-Sa 10:00-18:00, Su 10:00-15:00'}},
+  { type:'node',id:2084,lat:41.3900,lon:2.1750, tags:{nameZh:'巴塞罗那当代艺术博物馆',name:'MACBA Barcelona',tourism:'museum',website:'https://www.macba.cat','addr:city':'Barcelona',opening_hours:'Mo,We-Fr 11:00-19:30, Sa 10:00-21:00, Su 10:00-15:00'}},
+  { type:'node',id:2085,lat:36.7200,lon:-4.4200, tags:{nameZh:'马拉加毕加索博物馆',name:'Museo Picasso Malaga',tourism:'museum',website:'https://www.museopicassomalaga.org','addr:city':'Malaga',opening_hours:'Mo-Su 10:00-19:00'}},
+  { type:'node',id:2086,lat:36.7250,lon:-4.4150, tags:{nameZh:'蓬皮杜中心马拉加',name:'Centre Pompidou Malaga',tourism:'museum',website:'https://centrepompidou-malaga.eu','addr:city':'Malaga',opening_hours:'We-Mo 09:30-20:00'}},
+  { type:'node',id:2087,lat:28.4600,lon:-16.2500, tags:{nameZh:'特内里费自然与人类博物馆',name:'Museo de la Naturaleza y el Hombre',tourism:'museum','addr:city':'Santa Cruz de Tenerife',opening_hours:'Tu-Sa 09:00-20:00, Su 10:00-17:00'}},
+  { type:'node',id:2088,lat:43.3600,lon:-5.8500, tags:{nameZh:'奥维耶多美术博物馆',name:'Museo de Bellas Artes de Asturias',tourism:'museum','addr:city':'Oviedo',opening_hours:'Tu-Sa 10:30-14:00, 16:00-20:00'}},
+  { type:'node',id:2089,lat:40.9600,lon:-5.6700, tags:{nameZh:'萨拉曼卡汽车博物馆',name:'Museo de Historia de la Automocion',tourism:'museum','addr:city':'Salamanca',opening_hours:'Tu-Su 10:00-14:00, 17:00-20:00'}},
+
+  // ══════════════════════════════════════════════════════════════
+  // CHINESE RESTAURANTS (~35)
+  // ══════════════════════════════════════════════════════════════
+  { type:'node',id:2100,lat:40.3850,lon:-3.7090, tags:{nameZh:'新亚洲酒楼乌塞拉',name:'Restaurante Asia Usera',amenity:'chinese_restaurant','addr:city':'Madrid - Usera','addr:street':'Calle de Marcelo Usera'}},
+  { type:'node',id:2101,lat:40.3870,lon:-3.7050, tags:{nameZh:'天府酒楼乌塞拉',name:'Restaurante Tian Fu',amenity:'chinese_restaurant','addr:city':'Madrid - Usera','addr:street':'Calle de Nicolas Sanchez'}},
+  { type:'node',id:2102,lat:40.3830,lon:-3.7100, tags:{nameZh:'鸿运楼乌塞拉',name:'Hong Yun Lou',amenity:'chinese_restaurant','addr:city':'Madrid - Usera','addr:street':'Calle de Dolores Barranco'}},
+  { type:'node',id:2103,lat:40.3860,lon:-3.7070, tags:{nameZh:'川味居马德里',name:'Sichuan Taste Madrid',amenity:'chinese_restaurant','addr:city':'Madrid - Usera','addr:street':'Calle de Rafaela Ybarra'}},
+  { type:'node',id:2104,lat:40.3840,lon:-3.7080, tags:{nameZh:'东方明珠乌塞拉',name:'Perla Oriental Usera',amenity:'chinese_restaurant','addr:city':'Madrid - Usera','addr:street':'Calle de Amparo Usera'}},
+  { type:'node',id:2105,lat:40.4200,lon:-3.7000, tags:{nameZh:'金龙大酒楼马德里',name:'Gran Dragon de Oro Madrid',amenity:'chinese_restaurant','addr:city':'Madrid Centro','addr:street':'Calle de Atocha'}},
+  { type:'node',id:2106,lat:40.4250,lon:-3.7050, tags:{nameZh:'华宫马德里',name:'Palacio de China Madrid',amenity:'chinese_restaurant','addr:city':'Madrid Centro','addr:street':'Gran Via'}},
+  { type:'node',id:2107,lat:40.3880,lon:-3.7060, tags:{nameZh:'兰州拉面乌塞拉',name:'Lanzhou Lamian Usera',amenity:'chinese_restaurant','addr:city':'Madrid - Usera','addr:street':'Calle de Marcelo Usera'}},
+  { type:'node',id:2108,lat:40.3855,lon:-3.7075, tags:{nameZh:'小龙坎火锅马德里',name:'Xiao Long Kan Madrid',amenity:'chinese_restaurant','addr:city':'Madrid - Usera','addr:street':'Calle de Olvido'}},
+  { type:'node',id:2109,lat:40.3845,lon:-3.7095, tags:{nameZh:'海底捞马德里',name:'Haidilao Madrid',amenity:'chinese_restaurant','addr:city':'Madrid - Usera'}},
+  { type:'node',id:2110,lat:41.3800,lon:2.1700, tags:{nameZh:'巴塞罗那金凤凰',name:'Golden Phoenix Barcelona',amenity:'chinese_restaurant','addr:city':'Barcelona','addr:street':'Carrer de Balmes'}},
+  { type:'node',id:2111,lat:41.3750,lon:2.1650, tags:{nameZh:'巴塞罗那龙城',name:'Dragon City Barcelona',amenity:'chinese_restaurant','addr:city':'Barcelona','addr:street':'La Rambla'}},
+  { type:'node',id:2112,lat:41.3850,lon:2.1600, tags:{nameZh:'巴塞罗那川味轩',name:'Sichuan House Barcelona',amenity:'chinese_restaurant','addr:city':'Barcelona','addr:street':'Carrer de Muntaner'}},
+  { type:'node',id:2113,lat:39.4700,lon:-0.3700, tags:{nameZh:'瓦伦西亚华宫',name:'Palacio Chino Valencia',amenity:'chinese_restaurant','addr:city':'Valencia','addr:street':'Calle de Colon'}},
+  { type:'node',id:2114,lat:39.4650,lon:-0.3750, tags:{nameZh:'瓦伦西亚金龙',name:'Dragon de Oro Valencia',amenity:'chinese_restaurant','addr:city':'Valencia','addr:street':'Calle de Ruzafa'}},
+  { type:'node',id:2115,lat:36.7200,lon:-4.4200, tags:{nameZh:'马拉加金凤凰',name:'Phoenix de Oro Malaga',amenity:'chinese_restaurant','addr:city':'Malaga','addr:street':'Calle Larios'}},
+  { type:'node',id:2116,lat:37.3900,lon:-6.0000, tags:{nameZh:'塞维利亚东方花园',name:'Jardin Oriental Sevilla',amenity:'chinese_restaurant','addr:city':'Sevilla','addr:street':'Calle Sierpes'}},
+  { type:'node',id:2117,lat:37.3850,lon:-5.9950, tags:{nameZh:'塞维利亚金筷子',name:'Palillos de Oro Sevilla',amenity:'chinese_restaurant','addr:city':'Sevilla','addr:street':'Avenida de la Constitucion'}},
+  { type:'node',id:2118,lat:43.2600,lon:-2.9300, tags:{nameZh:'毕尔巴鄂龙宫',name:'Palacio del Dragon Bilbao',amenity:'chinese_restaurant','addr:city':'Bilbao','addr:street':'Gran Via'}},
+  { type:'node',id:2119,lat:38.3500,lon:-0.4800, tags:{nameZh:'阿利坎特华苑',name:'Jardin de China Alicante',amenity:'chinese_restaurant','addr:city':'Alicante','addr:street':'Rambla de Mendez Nunez'}},
+  { type:'node',id:2120,lat:39.5700,lon:2.6500, tags:{nameZh:'帕尔马金龙',name:'Dragon de Oro Palma',amenity:'chinese_restaurant','addr:city':'Palma de Mallorca','addr:street':'Paseo del Borne'}},
+  { type:'node',id:2121,lat:28.4700,lon:-16.2500, tags:{nameZh:'特内里费东方楼',name:'Casa Oriental Tenerife',amenity:'chinese_restaurant','addr:city':'Santa Cruz de Tenerife','addr:street':'Calle del Pilar'}},
+  { type:'node',id:2122,lat:41.6500,lon:-0.8800, tags:{nameZh:'萨拉戈萨金凤凰',name:'Phoenix de Oro Zaragoza',amenity:'chinese_restaurant','addr:city':'Zaragoza','addr:street':'Calle Alfonso I'}},
+  { type:'node',id:2123,lat:37.1800,lon:-3.6000, tags:{nameZh:'格拉纳达华宫',name:'Palacio Chino Granada',amenity:'chinese_restaurant','addr:city':'Granada','addr:street':'Gran Via de Colon'}},
+  { type:'node',id:2124,lat:37.8900,lon:-4.7800, tags:{nameZh:'科尔多瓦龙城',name:'Dragon City Cordoba',amenity:'chinese_restaurant','addr:city':'Cordoba','addr:street':'Avenida Gran Capitan'}},
+  { type:'node',id:2125,lat:40.3890,lon:-3.7040, tags:{nameZh:'重庆火锅乌塞拉',name:'Chongqing Hotpot Usera',amenity:'chinese_restaurant','addr:city':'Madrid - Usera','addr:street':'Calle de Marcelo Usera'}},
+  { type:'node',id:2126,lat:40.3865,lon:-3.7055, tags:{nameZh:'北京烤鸭乌塞拉',name:'Pato Pekin Usera',amenity:'chinese_restaurant','addr:city':'Madrid - Usera','addr:street':'Calle de Olvido'}},
+  { type:'node',id:2127,lat:41.3780,lon:2.1680, tags:{nameZh:'巴塞罗那福满楼',name:'Fu Man Lou Barcelona',amenity:'chinese_restaurant','addr:city':'Barcelona','addr:street':'Carrer de Pelai'}},
+  { type:'node',id:2128,lat:36.7150,lon:-4.4250, tags:{nameZh:'马拉加龙城',name:'Dragon City Malaga',amenity:'chinese_restaurant','addr:city':'Malaga','addr:street':'Alameda Principal'}},
+  { type:'node',id:2129,lat:43.3200,lon:-1.9800, tags:{nameZh:'圣塞巴斯蒂安东方明珠',name:'Perla Oriental San Sebastian',amenity:'chinese_restaurant','addr:city':'San Sebastian','addr:street':'Boulevard'}},
+  { type:'node',id:2130,lat:36.5300,lon:-6.2900, tags:{nameZh:'加的斯金龙',name:'Dragon de Oro Cadiz',amenity:'chinese_restaurant','addr:city':'Cadiz','addr:street':'Calle San Francisco'}},
+  { type:'node',id:2131,lat:40.9700,lon:-5.6600, tags:{nameZh:'萨拉曼卡金凤凰',name:'Phoenix de Oro Salamanca',amenity:'chinese_restaurant','addr:city':'Salamanca','addr:street':'Rua Mayor'}},
+  { type:'node',id:2132,lat:39.8600,lon:-4.0200, tags:{nameZh:'托莱多东方明珠',name:'Perla Oriental Toledo',amenity:'chinese_restaurant','addr:city':'Toledo','addr:street':'Calle Comercio'}},
+  { type:'node',id:2133,lat:42.8800,lon:-8.5500, tags:{nameZh:'圣地亚哥龙宫',name:'Palacio del Dragon Santiago',amenity:'chinese_restaurant','addr:city':'Santiago de Compostela','addr:street':'Rua do Franco'}},
+  { type:'node',id:2134,lat:42.6900,lon:-1.6400, tags:{nameZh:'潘普洛纳金龙',name:'Dragon de Oro Pamplona',amenity:'chinese_restaurant','addr:city':'Pamplona','addr:street':'Avenida Carlos III'}},
+
+  // ══════════════════════════════════════════════════════════════
+  // BUFFET / WOK RESTAURANTS (~20)
+  // ══════════════════════════════════════════════════════════════
+  { type:'node',id:2150,lat:40.4300,lon:-3.6800, tags:{nameZh:'Wok自助餐马德里',name:'Wok Garden Madrid',amenity:'buffet_restaurant','addr:city':'Madrid','addr:street':'Paseo de la Castellana'}},
+  { type:'node',id:2151,lat:41.3900,lon:2.1600, tags:{nameZh:'Wok自助餐巴塞罗那',name:'Wok Garden Barcelona',amenity:'buffet_restaurant','addr:city':'Barcelona','addr:street':'Carrer de Balmes'}},
+  { type:'node',id:2152,lat:39.4600,lon:-0.3600, tags:{nameZh:'Wok自助餐瓦伦西亚',name:'Wok Garden Valencia',amenity:'buffet_restaurant','addr:city':'Valencia','addr:street':'Calle de Colon'}},
+  { type:'node',id:2153,lat:37.3900,lon:-5.9800, tags:{nameZh:'Wok自助餐塞维利亚',name:'Wok Sevilla',amenity:'buffet_restaurant','addr:city':'Sevilla','addr:street':'Avenida de la Constitucion'}},
+  { type:'node',id:2154,lat:36.7200,lon:-4.4100, tags:{nameZh:'Wok自助餐马拉加',name:'Wok Malaga',amenity:'buffet_restaurant','addr:city':'Malaga','addr:street':'Calle Larios'}},
+  { type:'node',id:2155,lat:43.2600,lon:-2.9400, tags:{nameZh:'Wok自助餐毕尔巴鄂',name:'Wok Bilbao',amenity:'buffet_restaurant','addr:city':'Bilbao','addr:street':'Alameda de Mazarredo'}},
+  { type:'node',id:2156,lat:38.3500,lon:-0.4900, tags:{nameZh:'Wok自助餐阿利坎特',name:'Wok Alicante',amenity:'buffet_restaurant','addr:city':'Alicante','addr:street':'Avenida de Maisonnave'}},
+  { type:'node',id:2157,lat:39.5700,lon:2.6400, tags:{nameZh:'Wok自助餐帕尔马',name:'Wok Palma',amenity:'buffet_restaurant','addr:city':'Palma de Mallorca','addr:street':'Avenida Jaume III'}},
+  { type:'node',id:2158,lat:41.6500,lon:-0.8900, tags:{nameZh:'Wok自助餐萨拉戈萨',name:'Wok Zaragoza',amenity:'buffet_restaurant','addr:city':'Zaragoza','addr:street':'Paseo de la Independencia'}},
+  { type:'node',id:2159,lat:28.4700,lon:-16.2600, tags:{nameZh:'Wok自助餐特内里费',name:'Wok Tenerife',amenity:'buffet_restaurant','addr:city':'Santa Cruz de Tenerife','addr:street':'Calle del Pilar'}},
+  { type:'node',id:2160,lat:37.1800,lon:-3.5900, tags:{nameZh:'Wok自助餐格拉纳达',name:'Wok Granada',amenity:'buffet_restaurant','addr:city':'Granada','addr:street':'Gran Via de Colon'}},
+  { type:'node',id:2161,lat:40.4000,lon:-3.7100, tags:{nameZh:'亚洲铁板烧自助马德里南',name:'Asia Wok Madrid Sur',amenity:'buffet_restaurant','addr:city':'Madrid','addr:street':'Calle de Toledo'}},
+  { type:'node',id:2162,lat:41.4000,lon:2.1400, tags:{nameZh:'东方自助巴塞罗那',name:'Oriental Buffet Barcelona',amenity:'buffet_restaurant','addr:city':'Barcelona','addr:street':'Avinguda Diagonal'}},
+  { type:'node',id:2163,lat:37.8900,lon:-4.7800, tags:{nameZh:'Wok自助餐科尔多瓦',name:'Wok Cordoba',amenity:'buffet_restaurant','addr:city':'Cordoba','addr:street':'Avenida Gran Capitan'}},
+  { type:'node',id:2164,lat:43.4600,lon:-3.8100, tags:{nameZh:'Wok自助餐桑坦德',name:'Wok Santander',amenity:'buffet_restaurant','addr:city':'Santander','addr:street':'Calle Burgos'}},
+  { type:'node',id:2165,lat:27.7600,lon:-15.5500, tags:{nameZh:'Wok自助餐大加那利',name:'Wok Gran Canaria',amenity:'buffet_restaurant','addr:city':'Las Palmas de Gran Canaria','addr:street':'Calle Mesa y Lopez'}},
+  { type:'node',id:2166,lat:36.5300,lon:-6.2800, tags:{nameZh:'Wok自助餐加的斯',name:'Wok Cadiz',amenity:'buffet_restaurant','addr:city':'Cadiz','addr:street':'Calle Ancha'}},
+  { type:'node',id:2167,lat:43.3600,lon:-5.8500, tags:{nameZh:'Wok自助餐奥维耶多',name:'Wok Oviedo',amenity:'buffet_restaurant','addr:city':'Oviedo','addr:street':'Calle Uria'}},
+  { type:'node',id:2168,lat:40.9600,lon:-5.6600, tags:{nameZh:'Wok自助餐萨拉曼卡',name:'Wok Salamanca',amenity:'buffet_restaurant','addr:city':'Salamanca','addr:street':'Gran Via'}},
+  { type:'node',id:2169,lat:42.8100,lon:-1.6500, tags:{nameZh:'Wok自助餐潘普洛纳',name:'Wok Pamplona',amenity:'buffet_restaurant','addr:city':'Pamplona','addr:street':'Avenida Carlos III'}},
+
+  // ══════════════════════════════════════════════════════════════
+  // INDOOR PLAYGROUNDS (~20)
+  // ══════════════════════════════════════════════════════════════
+  { type:'node',id:2180,lat:40.4500,lon:-3.6700, tags:{nameZh:'Urban Planet马德里',name:'Urban Planet Madrid',leisure:'indoor_playground','addr:city':'Madrid',opening_hours:'Mo-Su 10:00-21:00'}},
+  { type:'node',id:2181,lat:41.4200,lon:2.1700, tags:{nameZh:'SuperPark巴塞罗那',name:'SuperPark Barcelona',leisure:'indoor_playground','addr:city':'Barcelona',opening_hours:'Mo-Su 10:00-20:00'}},
+  { type:'node',id:2182,lat:39.4800,lon:-0.3500, tags:{nameZh:'Jump Yard瓦伦西亚',name:'Jump Yard Valencia',leisure:'indoor_playground','addr:city':'Valencia',opening_hours:'Mo-Su 10:00-20:00'}},
+  { type:'node',id:2183,lat:37.4000,lon:-6.0000, tags:{nameZh:'蹦床公园塞维利亚',name:'Urban Planet Sevilla',leisure:'indoor_playground','addr:city':'Sevilla',opening_hours:'Mo-Su 10:00-21:00'}},
+  { type:'node',id:2184,lat:36.7300,lon:-4.4200, tags:{nameZh:'蹦床公园马拉加',name:'Jumping Clay Malaga',leisure:'indoor_playground','addr:city':'Malaga',opening_hours:'Mo-Su 10:00-20:00'}},
+  { type:'node',id:2185,lat:43.2700,lon:-2.9400, tags:{nameZh:'蹦床公园毕尔巴鄂',name:'Urban Planet Bilbao',leisure:'indoor_playground','addr:city':'Bilbao',opening_hours:'Mo-Su 10:00-21:00'}},
+  { type:'node',id:2186,lat:41.6600,lon:-0.9000, tags:{nameZh:'蹦床公园萨拉戈萨',name:'Jumping Park Zaragoza',leisure:'indoor_playground','addr:city':'Zaragoza',opening_hours:'Mo-Su 10:00-20:00'}},
+  { type:'node',id:2187,lat:38.3600,lon:-0.5000, tags:{nameZh:'蹦床公园阿利坎特',name:'Urban Planet Alicante',leisure:'indoor_playground','addr:city':'Alicante',opening_hours:'Mo-Su 10:00-21:00'}},
+  { type:'node',id:2188,lat:39.5800,lon:2.6500, tags:{nameZh:'帕尔马蹦床公园',name:'Jump Palma',leisure:'indoor_playground','addr:city':'Palma de Mallorca',opening_hours:'Mo-Su 10:00-20:00'}},
+  { type:'node',id:2189,lat:40.4100,lon:-3.7200, tags:{nameZh:'Nickelodeon乐园马德里',name:'Nickelodeon Adventure Madrid',leisure:'indoor_playground','addr:city':'Madrid',opening_hours:'Mo-Su 10:00-21:00'}},
+  { type:'node',id:2190,lat:37.1900,lon:-3.6000, tags:{nameZh:'蹦床公园格拉纳达',name:'Jumping Park Granada',leisure:'indoor_playground','addr:city':'Granada',opening_hours:'Mo-Su 10:00-20:00'}},
+  { type:'node',id:2191,lat:43.4600,lon:-3.8200, tags:{nameZh:'蹦床公园桑坦德',name:'Fun Jump Santander',leisure:'indoor_playground','addr:city':'Santander',opening_hours:'Mo-Su 10:00-20:00'}},
+  { type:'node',id:2192,lat:37.8900,lon:-4.7700, tags:{nameZh:'蹦床公园科尔多瓦',name:'Jumping Park Cordoba',leisure:'indoor_playground','addr:city':'Cordoba',opening_hours:'Mo-Su 10:00-20:00'}},
+  { type:'node',id:2193,lat:28.4700,lon:-16.2500, tags:{nameZh:'蹦床公园特内里费',name:'Urban Planet Tenerife',leisure:'indoor_playground','addr:city':'Santa Cruz de Tenerife',opening_hours:'Mo-Su 10:00-21:00'}},
+  { type:'node',id:2194,lat:42.2300,lon:-8.7200, tags:{nameZh:'蹦床公园维戈',name:'Jumping Park Vigo',leisure:'indoor_playground','addr:city':'Vigo',opening_hours:'Mo-Su 10:00-20:00'}},
+  { type:'node',id:2195,lat:40.4600,lon:-3.6400, tags:{nameZh:'马德里北蹦床公园',name:'Fun Jump Madrid Norte',leisure:'indoor_playground','addr:city':'Madrid',opening_hours:'Mo-Su 10:00-20:00'}},
+  { type:'node',id:2196,lat:41.3700,lon:2.1400, tags:{nameZh:'Jumping Clay巴塞罗那',name:'Jumping Clay Barcelona',leisure:'indoor_playground','addr:city':'Barcelona',opening_hours:'Mo-Su 10:00-20:00'}},
+  { type:'node',id:2197,lat:43.3600,lon:-5.8400, tags:{nameZh:'蹦床公园奥维耶多',name:'Jump Oviedo',leisure:'indoor_playground','addr:city':'Oviedo',opening_hours:'Mo-Su 10:00-20:00'}},
+  { type:'node',id:2198,lat:42.8100,lon:-1.6400, tags:{nameZh:'蹦床公园潘普洛纳',name:'Urban Planet Pamplona',leisure:'indoor_playground','addr:city':'Pamplona',opening_hours:'Mo-Su 10:00-21:00'}},
+  { type:'node',id:2199,lat:40.9600,lon:-5.6700, tags:{nameZh:'蹦床公园萨拉曼卡',name:'Jump Salamanca',leisure:'indoor_playground','addr:city':'Salamanca',opening_hours:'Mo-Su 10:00-20:00'}},
+
+  // ══════════════════════════════════════════════════════════════
+  // BEACHES (~30)
+  // ══════════════════════════════════════════════════════════════
+  { type:'node',id:2210,lat:41.3900,lon:2.2000, tags:{nameZh:'巴塞罗那海滩',name:'Platja de la Barceloneta',natural:'beach','addr:city':'Barcelona'}},
+  { type:'node',id:2211,lat:39.5700,lon:2.6200, tags:{nameZh:'帕尔马海滩',name:'Playa de Palma',natural:'beach','addr:city':'Palma de Mallorca'}},
+  { type:'node',id:2212,lat:36.7300,lon:-3.6900, tags:{nameZh:'内尔哈海滩',name:'Playa de Burriana Nerja',natural:'beach','addr:city':'Nerja'}},
+  { type:'node',id:2213,lat:36.7500,lon:-4.0600, tags:{nameZh:'太阳海岸海滩',name:'Playa de la Malagueta',natural:'beach','addr:city':'Malaga'}},
+  { type:'node',id:2214,lat:38.5400,lon:-0.1300, tags:{nameZh:'莱万特海滩贝尼多姆',name:'Playa de Levante Benidorm',natural:'beach','addr:city':'Benidorm'}},
+  { type:'node',id:2215,lat:38.3500,lon:-0.4900, tags:{nameZh:'圣胡安海滩阿利坎特',name:'Playa de San Juan Alicante',natural:'beach','addr:city':'Alicante'}},
+  { type:'node',id:2216,lat:39.2500,lon:3.0200, tags:{nameZh:'卡拉蒙德拉戈马略卡',name:'Cala Mondrago Mallorca',natural:'beach','addr:city':'Santanyi - Mallorca'}},
+  { type:'node',id:2217,lat:28.0500,lon:-16.7200, tags:{nameZh:'美洲海滩特内里费',name:'Playa de las Americas',natural:'beach','addr:city':'Arona - Tenerife'}},
+  { type:'node',id:2218,lat:27.7600,lon:-15.5700, tags:{nameZh:'马斯帕洛马斯沙丘海滩',name:'Playa de Maspalomas',natural:'beach','addr:city':'Maspalomas - Gran Canaria'}},
+  { type:'node',id:2219,lat:43.3200,lon:-1.9900, tags:{nameZh:'拉孔查海滩圣塞巴斯蒂安',name:'Playa de la Concha',natural:'beach','addr:city':'San Sebastian'}},
+  { type:'node',id:2220,lat:36.1300,lon:-5.3500, tags:{nameZh:'塔里法海滩',name:'Playa de los Lances Tarifa',natural:'beach','addr:city':'Tarifa'}},
+  { type:'node',id:2221,lat:36.5100,lon:-6.2900, tags:{nameZh:'加的斯海滩',name:'Playa de la Caleta Cadiz',natural:'beach','addr:city':'Cadiz'}},
+  { type:'node',id:2222,lat:36.7400,lon:-4.0600, tags:{nameZh:'马拉加海滩',name:'Playa de la Malagueta Malaga',natural:'beach','addr:city':'Malaga'}},
+  { type:'node',id:2223,lat:41.1000,lon:1.2500, tags:{nameZh:'萨洛海滩',name:'Platja de Llevant Salou',natural:'beach','addr:city':'Salou'}},
+  { type:'node',id:2224,lat:41.7200,lon:2.9300, tags:{nameZh:'布拉瓦海岸托萨德马尔',name:'Platja Gran Tossa de Mar',natural:'beach','addr:city':'Tossa de Mar'}},
+  { type:'node',id:2225,lat:38.9900,lon:1.3000, tags:{nameZh:'伊维萨海滩',name:'Playa d\'en Bossa Ibiza',natural:'beach','addr:city':'Ibiza'}},
+  { type:'node',id:2226,lat:39.8700,lon:4.2700, tags:{nameZh:'梅诺卡海滩',name:'Cala Macarella Menorca',natural:'beach','addr:city':'Ciutadella - Menorca'}},
+  { type:'node',id:2227,lat:43.4700,lon:-3.7800, tags:{nameZh:'桑坦德萨迪内罗海滩',name:'Playa del Sardinero',natural:'beach','addr:city':'Santander'}},
+  { type:'node',id:2228,lat:43.4000,lon:-8.2100, tags:{nameZh:'拉科鲁尼亚海滩',name:'Playa de Riazor',natural:'beach','addr:city':'A Coruna'}},
+  { type:'node',id:2229,lat:43.5600,lon:-5.9300, tags:{nameZh:'希洪海滩',name:'Playa de San Lorenzo Gijon',natural:'beach','addr:city':'Gijon'}},
+  { type:'node',id:2230,lat:39.4900,lon:-0.3200, tags:{nameZh:'瓦伦西亚马尔瓦罗萨海滩',name:'Playa de la Malvarrosa',natural:'beach','addr:city':'Valencia'}},
+  { type:'node',id:2231,lat:42.3900,lon:3.1600, tags:{nameZh:'卡达克斯海滩',name:'Platja Gran Cadaques',natural:'beach','addr:city':'Cadaques'}},
+  { type:'node',id:2232,lat:36.6800,lon:-4.5000, tags:{nameZh:'马贝拉海滩',name:'Playa de Nagules Marbella',natural:'beach','addr:city':'Marbella'}},
+  { type:'node',id:2233,lat:37.3800,lon:-5.9700, tags:{nameZh:'格拉纳达热带海岸海滩',name:'Playa de Almunecar',natural:'beach','addr:city':'Almunecar'}},
+  { type:'node',id:2234,lat:42.1900,lon:3.1300, tags:{nameZh:'玫瑰海滩赫罗纳',name:'Platja de Roses',natural:'beach','addr:city':'Roses'}},
+  { type:'node',id:2235,lat:28.7700,lon:-17.8700, tags:{nameZh:'拉帕尔马黑沙滩',name:'Playa de Puerto Naos',natural:'beach','addr:city':'Los Llanos - La Palma'}},
+  { type:'node',id:2236,lat:43.3800,lon:-8.4100, tags:{nameZh:'阿塔比利亚海滩加利西亚',name:'Playa de las Catedrales',natural:'beach','addr:city':'Ribadeo'}},
+  { type:'node',id:2237,lat:40.4200,lon:-3.6900, tags:{nameZh:'马德里河海滩',name:'Madrid Rio Playa Urbana',natural:'beach','addr:city':'Madrid'}},
+  { type:'node',id:2238,lat:41.1600,lon:1.1200, tags:{nameZh:'塔拉戈纳海滩',name:'Platja del Miracle Tarragona',natural:'beach','addr:city':'Tarragona'}},
+  { type:'node',id:2239,lat:36.7600,lon:-2.6300, tags:{nameZh:'阿尔梅里亚海滩',name:'Playa de San Jose Almeria',natural:'beach','addr:city':'San Jose - Almeria'}},
+
+  // ══════════════════════════════════════════════════════════════
+  // HISTORIC (~30)
+  // ══════════════════════════════════════════════════════════════
+  { type:'node',id:2240,lat:37.1760,lon:-3.5881, tags:{nameZh:'阿尔罕布拉宫',name:'Alhambra de Granada',historic:'castle',website:'https://www.alhambra-patronato.es','addr:city':'Granada',opening_hours:'Mo-Su 08:30-18:00'}},
+  { type:'node',id:2241,lat:41.4036,lon:2.1743, tags:{nameZh:'圣家堂',name:'Sagrada Familia',historic:'monument',website:'https://www.sagradafamilia.org','addr:city':'Barcelona',opening_hours:'Mo-Su 09:00-20:00'}},
+  { type:'node',id:2242,lat:37.3864,lon:-5.9922, tags:{nameZh:'塞维利亚王宫',name:'Real Alcazar de Sevilla',historic:'castle',website:'https://www.alcazarsevilla.org','addr:city':'Sevilla',opening_hours:'Mo-Su 09:30-17:00'}},
+  { type:'node',id:2243,lat:37.8792,lon:-4.7794, tags:{nameZh:'科尔多瓦清真寺大教堂',name:'Mezquita-Catedral de Cordoba',historic:'monument',website:'https://www.mezquita-catedraldecordoba.es','addr:city':'Cordoba',opening_hours:'Mo-Sa 10:00-19:00, Su 08:30-11:30'}},
+  { type:'node',id:2244,lat:39.8628,lon:-4.0273, tags:{nameZh:'托莱多古城',name:'Casco Historico de Toledo',historic:'monument','addr:city':'Toledo'}},
+  { type:'node',id:2245,lat:40.9481,lon:-4.1176, tags:{nameZh:'塞戈维亚水道桥',name:'Acueducto de Segovia',historic:'monument','addr:city':'Segovia'}},
+  { type:'node',id:2246,lat:41.4145,lon:2.1527, tags:{nameZh:'桂尔公园',name:'Park Guell',historic:'monument',website:'https://www.parkguell.barcelona','addr:city':'Barcelona',opening_hours:'Mo-Su 09:00-19:30'}},
+  { type:'node',id:2247,lat:41.3916,lon:2.1649, tags:{nameZh:'巴特略之家',name:'Casa Batllo',historic:'monument',website:'https://www.casabatllo.es','addr:city':'Barcelona',opening_hours:'Mo-Su 09:00-21:00'}},
+  { type:'node',id:2248,lat:42.8806,lon:-8.5444, tags:{nameZh:'圣地亚哥大教堂',name:'Catedral de Santiago de Compostela',historic:'monument','addr:city':'Santiago de Compostela'}},
+  { type:'node',id:2249,lat:41.5933,lon:1.8375, tags:{nameZh:'蒙特塞拉特修道院',name:'Monasterio de Montserrat',historic:'monument',website:'https://www.montserratvisita.com','addr:city':'Montserrat',opening_hours:'Mo-Su 07:00-20:00'}},
+  { type:'node',id:2250,lat:40.4177,lon:-3.7142, tags:{nameZh:'马德里皇宫',name:'Palacio Real de Madrid',historic:'castle',website:'https://www.patrimonionacional.es','addr:city':'Madrid',opening_hours:'Mo-Su 10:00-18:00'}},
+  { type:'node',id:2251,lat:39.8640,lon:-4.0200, tags:{nameZh:'托莱多城堡',name:'Alcazar de Toledo',historic:'castle','addr:city':'Toledo',opening_hours:'Tu-Su 10:00-17:00'}},
+  { type:'node',id:2252,lat:40.9500,lon:-4.1200, tags:{nameZh:'塞戈维亚城堡',name:'Alcazar de Segovia',historic:'castle',website:'https://www.alcazardesegovia.com','addr:city':'Segovia',opening_hours:'Mo-Su 10:00-18:00'}},
+  { type:'node',id:2253,lat:40.4800,lon:-3.5700, tags:{nameZh:'埃斯科里亚尔皇宫',name:'Real Monasterio de El Escorial',historic:'monument',website:'https://www.patrimonionacional.es','addr:city':'San Lorenzo de El Escorial',opening_hours:'Tu-Su 10:00-18:00'}},
+  { type:'node',id:2254,lat:41.3907,lon:2.1617, tags:{nameZh:'米拉之家',name:'Casa Mila - La Pedrera',historic:'monument',website:'https://www.lapedrera.com','addr:city':'Barcelona',opening_hours:'Mo-Su 09:00-20:30'}},
+  { type:'node',id:2255,lat:37.3900,lon:-5.9900, tags:{nameZh:'塞维利亚大教堂',name:'Catedral de Sevilla',historic:'monument','addr:city':'Sevilla',opening_hours:'Mo-Sa 10:45-17:00, Su 14:30-18:00'}},
+  { type:'node',id:2256,lat:37.3900,lon:-5.9940, tags:{nameZh:'吉拉尔达塔塞维利亚',name:'Giralda de Sevilla',historic:'monument','addr:city':'Sevilla'}},
+  { type:'node',id:2257,lat:36.7500,lon:-5.1600, tags:{nameZh:'龙达新桥',name:'Puente Nuevo de Ronda',historic:'monument','addr:city':'Ronda'}},
+  { type:'node',id:2258,lat:40.9500,lon:-4.1200, tags:{nameZh:'塞戈维亚大教堂',name:'Catedral de Segovia',historic:'monument','addr:city':'Segovia'}},
+  { type:'node',id:2259,lat:42.3500,lon:-3.7000, tags:{nameZh:'布尔戈斯大教堂',name:'Catedral de Burgos',historic:'monument','addr:city':'Burgos'}},
+  { type:'node',id:2260,lat:40.6400,lon:-4.0000, tags:{nameZh:'阿维拉城墙',name:'Murallas de Avila',historic:'monument','addr:city':'Avila'}},
+  { type:'node',id:2261,lat:42.5990,lon:-5.5700, tags:{nameZh:'莱昂大教堂',name:'Catedral de Leon',historic:'monument','addr:city':'Leon'}},
+  { type:'node',id:2262,lat:41.1200,lon:1.2500, tags:{nameZh:'塔拉戈纳罗马圆形剧场',name:'Amfiteatre de Tarragona',historic:'ruins','addr:city':'Tarragona'}},
+  { type:'node',id:2263,lat:37.8900,lon:-4.7800, tags:{nameZh:'科尔多瓦犹太区',name:'Juderia de Cordoba',historic:'monument','addr:city':'Cordoba'}},
+  { type:'node',id:2264,lat:41.6600,lon:-0.8800, tags:{nameZh:'萨拉戈萨圣母大教堂',name:'Basilica del Pilar',historic:'monument','addr:city':'Zaragoza'}},
+  { type:'node',id:2265,lat:40.4200,lon:-3.7100, tags:{nameZh:'马德里太阳门广场',name:'Puerta del Sol',historic:'monument','addr:city':'Madrid'}},
+  { type:'node',id:2266,lat:37.4000,lon:-5.9900, tags:{nameZh:'塞维利亚西班牙广场',name:'Plaza de Espana Sevilla',historic:'monument','addr:city':'Sevilla'}},
+  { type:'node',id:2267,lat:41.6600,lon:-0.8900, tags:{nameZh:'阿尔哈费利亚宫',name:'Palacio de la Aljaferia',historic:'castle','addr:city':'Zaragoza',opening_hours:'Mo-Su 10:00-14:00, 16:00-18:30'}},
+  { type:'node',id:2268,lat:40.9700,lon:-5.6600, tags:{nameZh:'萨拉曼卡大学',name:'Universidad de Salamanca',historic:'monument','addr:city':'Salamanca'}},
+  { type:'node',id:2269,lat:40.9700,lon:-5.6700, tags:{nameZh:'萨拉曼卡主广场',name:'Plaza Mayor Salamanca',historic:'monument','addr:city':'Salamanca'}},
+
+  // ══════════════════════════════════════════════════════════════
+  // NATURE (~20)
+  // ══════════════════════════════════════════════════════════════
+  { type:'node',id:2270,lat:36.9500,lon:-6.4500, tags:{nameZh:'多尼亚纳国家公园',name:'Parque Nacional de Donana',leisure:'nature_reserve',website:'https://www.donanareservas.es','addr:city':'Almonte - Huelva'}},
+  { type:'node',id:2271,lat:43.1700,lon:-4.8400, tags:{nameZh:'欧罗巴山国家公园',name:'Picos de Europa',leisure:'nature_reserve','addr:city':'Cangas de Onis - Asturias'}},
+  { type:'node',id:2272,lat:28.2700,lon:-16.6400, tags:{nameZh:'泰德火山特内里费',name:'Parque Nacional del Teide',leisure:'nature_reserve',website:'https://www.volcanoteide.com','addr:city':'Tenerife',opening_hours:'Mo-Su 09:00-16:00'}},
+  { type:'node',id:2273,lat:37.0900,lon:-3.3800, tags:{nameZh:'内华达山脉',name:'Sierra Nevada',leisure:'nature_reserve','addr:city':'Granada'}},
+  { type:'node',id:2274,lat:42.6700,lon:-0.0100, tags:{nameZh:'奥尔德萨国家公园',name:'Parque Nacional de Ordesa y Monte Perdido',leisure:'nature_reserve','addr:city':'Torla - Huesca'}},
+  { type:'node',id:2275,lat:36.9400,lon:-4.7800, tags:{nameZh:'国王小道',name:'Caminito del Rey',leisure:'nature_reserve',website:'https://www.caminitodelrey.info','addr:city':'Ardales - Malaga',opening_hours:'Tu-Su 10:00-17:00'}},
+  { type:'node',id:2276,lat:37.0200,lon:-2.4200, tags:{nameZh:'塔韦纳斯沙漠',name:'Desierto de Tabernas',leisure:'nature_reserve','addr:city':'Tabernas - Almeria'}},
+  { type:'node',id:2277,lat:39.9700,lon:-1.8600, tags:{nameZh:'恩查雷达城市森林',name:'Parque Natural de la Serrania de Cuenca',leisure:'nature_reserve','addr:city':'Cuenca'}},
+  { type:'node',id:2278,lat:42.5500,lon:0.9800, tags:{nameZh:'阿伊格斯特托湖国家公园',name:'Parc Nacional Aiguestortes',leisure:'nature_reserve','addr:city':'Espot - Lleida'}},
+  { type:'node',id:2279,lat:39.9100,lon:-4.0500, tags:{nameZh:'托莱多瓜达拉马山',name:'Parque Natural de los Montes de Toledo',leisure:'nature_reserve','addr:city':'Toledo'}},
+  { type:'node',id:2280,lat:40.7800,lon:-4.0000, tags:{nameZh:'瓜达拉马山国家公园',name:'Sierra de Guadarrama',leisure:'nature_reserve','addr:city':'Madrid'}},
+  { type:'node',id:2281,lat:28.1000,lon:-15.4200, tags:{nameZh:'大加那利沙丘',name:'Dunas de Maspalomas',leisure:'nature_reserve','addr:city':'Maspalomas - Gran Canaria'}},
+  { type:'node',id:2282,lat:38.7400,lon:-9.0000, tags:{nameZh:'阿尔布费拉自然公园瓦伦西亚',name:'Parque Natural de la Albufera',leisure:'nature_reserve','addr:city':'Valencia'}},
+  { type:'node',id:2283,lat:42.8800,lon:-6.7500, tags:{nameZh:'莱昂省索米耶多自然公园',name:'Parque Natural de Somiedo',leisure:'nature_reserve','addr:city':'Somiedo - Asturias'}},
+  { type:'node',id:2284,lat:39.8800,lon:4.0800, tags:{nameZh:'梅诺卡生物圈保护区',name:'Reserva de Biosfera Menorca',leisure:'nature_reserve','addr:city':'Menorca'}},
+  { type:'node',id:2285,lat:43.2500,lon:-4.8300, tags:{nameZh:'科瓦东加湖',name:'Lagos de Covadonga',leisure:'nature_reserve','addr:city':'Covadonga - Asturias'}},
+  { type:'node',id:2286,lat:42.6400,lon:-0.9400, tags:{nameZh:'巴德纳斯自然公园',name:'Bardenas Reales',leisure:'nature_reserve','addr:city':'Tudela - Navarra'}},
+  { type:'node',id:2287,lat:37.7500,lon:-2.8700, tags:{nameZh:'卡索尔拉自然公园',name:'Parque Natural de Cazorla',leisure:'nature_reserve','addr:city':'Cazorla - Jaen'}},
+  { type:'node',id:2288,lat:28.7300,lon:-17.8500, tags:{nameZh:'拉帕尔马火山国家公园',name:'Parque Nacional de la Caldera de Taburiente',leisure:'nature_reserve','addr:city':'La Palma'}},
+  { type:'node',id:2289,lat:42.3200,lon:3.2900, tags:{nameZh:'卡达克斯达利故居',name:'Casa Museo Dali Portlligat',tourism:'museum','addr:city':'Cadaques',opening_hours:'Tu-Su 10:30-18:00'}},
+
+  // ══════════════════════════════════════════════════════════════
+  // PLAYGROUNDS & OUTDOOR (~40)
+  // ══════════════════════════════════════════════════════════════
+  { type:'node',id:2300,lat:40.4200,lon:-3.7200, tags:{nameZh:'马德里丽池公园游乐场',name:'Parque del Retiro Zona Infantil',leisure:'playground','addr:city':'Madrid'}},
+  { type:'node',id:2301,lat:41.3900,lon:2.1700, tags:{nameZh:'城堡公园游乐场巴塞罗那',name:'Parc de la Ciutadella Zona Infantil',leisure:'playground','addr:city':'Barcelona'}},
+  { type:'node',id:2302,lat:39.4700,lon:-0.3700, tags:{nameZh:'图里亚花园游乐场瓦伦西亚',name:'Jardines del Turia Parque Infantil',leisure:'playground','addr:city':'Valencia'}},
+  { type:'node',id:2303,lat:37.3800,lon:-6.0000, tags:{nameZh:'玛利亚路易莎公园游乐场塞维利亚',name:'Parque de Maria Luisa Zona Infantil',leisure:'playground','addr:city':'Sevilla'}},
+  { type:'node',id:2304,lat:36.7200,lon:-4.4200, tags:{nameZh:'马拉加公园游乐场',name:'Parque de Malaga Zona Infantil',leisure:'playground','addr:city':'Malaga'}},
+  { type:'node',id:2305,lat:43.2700,lon:-2.9400, tags:{nameZh:'多尼亚卡西尔达公园毕尔巴鄂',name:'Parque de Dona Casilda Zona Infantil',leisure:'playground','addr:city':'Bilbao'}},
+  { type:'node',id:2306,lat:37.1800,lon:-3.6000, tags:{nameZh:'格拉纳达加尔西亚洛尔卡公园',name:'Parque Garcia Lorca Zona Infantil',leisure:'playground','addr:city':'Granada'}},
+  { type:'node',id:2307,lat:41.6600,lon:-0.8900, tags:{nameZh:'萨拉戈萨大公园',name:'Parque Grande Jose Antonio Labordeta Zona Infantil',leisure:'playground','addr:city':'Zaragoza'}},
+  { type:'node',id:2308,lat:39.5700,lon:2.6500, tags:{nameZh:'帕尔马海洋公园游乐场',name:'Parc de la Mar Zona Infantil',leisure:'playground','addr:city':'Palma de Mallorca'}},
+  { type:'node',id:2309,lat:40.4400,lon:-3.6900, tags:{nameZh:'马德里胡安卡洛斯一世公园',name:'Parque Juan Carlos I Zona Infantil',leisure:'playground','addr:city':'Madrid'}},
+  { type:'node',id:2310,lat:41.4100,lon:2.1700, tags:{nameZh:'巴塞罗那欧洲公园',name:'Parc de lEscorxador Zona Infantil',leisure:'playground','addr:city':'Barcelona'}},
+  { type:'node',id:2311,lat:43.3200,lon:-1.9800, tags:{nameZh:'圣塞巴斯蒂安水族馆公园',name:'Parque de Cristina Enea Zona Infantil',leisure:'playground','addr:city':'San Sebastian'}},
+  { type:'node',id:2312,lat:43.4600,lon:-3.8100, tags:{nameZh:'桑坦德半岛公园',name:'Parque de la Peninsula de la Magdalena',leisure:'playground','addr:city':'Santander'}},
+  { type:'node',id:2313,lat:28.4700,lon:-16.2500, tags:{nameZh:'特内里费加西亚公园',name:'Parque Garcia Sanabria Zona Infantil',leisure:'playground','addr:city':'Santa Cruz de Tenerife'}},
+  { type:'node',id:2314,lat:40.4100,lon:-3.7100, tags:{nameZh:'马德里卡萨德坎波',name:'Casa de Campo Parque Infantil',leisure:'playground','addr:city':'Madrid'}},
+  { type:'node',id:2315,lat:39.4700,lon:-0.3800, tags:{nameZh:'瓦伦西亚中央公园',name:'Parque Central Valencia Zona Infantil',leisure:'playground','addr:city':'Valencia'}},
+  { type:'node',id:2316,lat:36.7300,lon:-4.4100, tags:{nameZh:'马拉加瓜达尔美迪纳公园',name:'Parque de Huelin Zona Infantil',leisure:'playground','addr:city':'Malaga'}},
+  { type:'node',id:2317,lat:37.8900,lon:-4.7800, tags:{nameZh:'科尔多瓦维多利亚花园',name:'Jardines de la Victoria Zona Infantil',leisure:'playground','addr:city':'Cordoba'}},
+  { type:'node',id:2318,lat:42.8800,lon:-8.5500, tags:{nameZh:'圣地亚哥阿拉梅达公园',name:'Parque de la Alameda Zona Infantil',leisure:'playground','addr:city':'Santiago de Compostela'}},
+  { type:'node',id:2319,lat:38.3500,lon:-0.4900, tags:{nameZh:'阿利坎特洛马公园',name:'Parque Lo Morant Zona Infantil',leisure:'playground','addr:city':'Alicante'}},
+
+  // ══════════════════════════════════════════════════════════════
+  // SWIMMING POOLS (~15)
+  // ══════════════════════════════════════════════════════════════
+  { type:'node',id:2340,lat:40.4100,lon:-3.7100, tags:{nameZh:'马德里市政泳池',name:'Piscina Municipal Casa de Campo',leisure:'swimming_pool','addr:city':'Madrid',opening_hours:'Mo-Su 11:00-20:30 (seasonal)'}},
+  { type:'node',id:2341,lat:41.3900,lon:2.1700, tags:{nameZh:'巴塞罗那皮卡内尔泳池',name:'Piscines Bernat Picornell',leisure:'swimming_pool','addr:city':'Barcelona',opening_hours:'Mo-Su 07:00-21:00'}},
+  { type:'node',id:2342,lat:39.4700,lon:-0.3700, tags:{nameZh:'瓦伦西亚市政泳池',name:'Piscina Municipal Valencia',leisure:'swimming_pool','addr:city':'Valencia',opening_hours:'Mo-Su 10:00-20:00'}},
+  { type:'node',id:2343,lat:37.3900,lon:-6.0000, tags:{nameZh:'塞维利亚市政泳池',name:'Piscina Municipal Sevilla',leisure:'swimming_pool','addr:city':'Sevilla',opening_hours:'Mo-Su 11:00-20:00 (seasonal)'}},
+  { type:'node',id:2344,lat:36.7200,lon:-4.4200, tags:{nameZh:'马拉加水上乐园',name:'AquaMijas',leisure:'swimming_pool','addr:city':'Mijas - Malaga',opening_hours:'Mo-Su 10:00-18:00 (seasonal)'}},
+  { type:'node',id:2345,lat:43.2700,lon:-2.9400, tags:{nameZh:'毕尔巴鄂市政泳池',name:'Piscinas Municipales Bilbao',leisure:'swimming_pool','addr:city':'Bilbao',opening_hours:'Mo-Su 07:00-21:00'}},
+  { type:'node',id:2346,lat:41.6600,lon:-0.8900, tags:{nameZh:'萨拉戈萨市政泳池',name:'Piscinas Municipales Zaragoza',leisure:'swimming_pool','addr:city':'Zaragoza',opening_hours:'Mo-Su 10:00-20:00 (seasonal)'}},
+  { type:'node',id:2347,lat:37.1800,lon:-3.6000, tags:{nameZh:'格拉纳达市政泳池',name:'Piscinas Municipales Granada',leisure:'swimming_pool','addr:city':'Granada',opening_hours:'Mo-Su 11:00-20:00 (seasonal)'}},
+
+  // ══════════════════════════════════════════════════════════════
+  // CHILDREN'S FARMS (~10)
+  // ══════════════════════════════════════════════════════════════
+  { type:'node',id:2360,lat:40.4200,lon:-3.7100, tags:{nameZh:'马德里教育农场',name:'Granja Escuela Giraluna Madrid',tourism:'children_farm','addr:city':'Madrid',opening_hours:'Mo-Su 10:00-18:00'}},
+  { type:'node',id:2361,lat:41.4200,lon:2.1500, tags:{nameZh:'巴塞罗那教育农场',name:'Granja Escola Can Sala Barcelona',tourism:'children_farm','addr:city':'Barcelona',opening_hours:'Sa-Su 10:00-14:00'}},
+  { type:'node',id:2362,lat:39.4700,lon:-0.3800, tags:{nameZh:'瓦伦西亚教育农场',name:'Granja Escuela la Granja Valencia',tourism:'children_farm','addr:city':'Valencia',opening_hours:'Mo-Su 10:00-18:00'}},
+  { type:'node',id:2363,lat:37.3800,lon:-5.9900, tags:{nameZh:'塞维利亚教育农场',name:'Granja Escuela Buenavista Sevilla',tourism:'children_farm','addr:city':'Sevilla',opening_hours:'Mo-Su 10:00-18:00'}},
+  { type:'node',id:2364,lat:36.7200,lon:-4.4100, tags:{nameZh:'马拉加教育农场',name:'Granja Escuela El Pato Malaga',tourism:'children_farm','addr:city':'Malaga',opening_hours:'Mo-Su 10:00-17:00'}},
+  { type:'node',id:2365,lat:40.4500,lon:-3.7000, tags:{nameZh:'马德里北教育农场',name:'Granja Escuela El Palomar',tourism:'children_farm','addr:city':'Chapineria - Madrid',opening_hours:'Sa-Su 10:00-18:00'}},
+  { type:'node',id:2366,lat:43.2600,lon:-2.9300, tags:{nameZh:'毕尔巴鄂教育农场',name:'Granja Escuela Urdaibai',tourism:'children_farm','addr:city':'Gautegiz Arteaga - Vizcaya',opening_hours:'Mo-Su 10:00-17:00'}},
+  { type:'node',id:2367,lat:41.6500,lon:-0.8700, tags:{nameZh:'萨拉戈萨教育农场',name:'Granja Escuela La Torre Zaragoza',tourism:'children_farm','addr:city':'Zaragoza',opening_hours:'Sa-Su 10:00-14:00'}},
+  { type:'node',id:2368,lat:43.3600,lon:-5.8500, tags:{nameZh:'奥维耶多教育农场',name:'Granja Escuela Asturias',tourism:'children_farm','addr:city':'Oviedo',opening_hours:'Sa-Su 10:00-17:00'}},
+  { type:'node',id:2369,lat:42.8800,lon:-8.5400, tags:{nameZh:'圣地亚哥教育农场',name:'Granja Escuela A Cancela',tourism:'children_farm','addr:city':'Santiago de Compostela',opening_hours:'Sa-Su 10:00-14:00'}},
+
+  // ══════════════════════════════════════════════════════════════
+  // THEATRES & ARTS CENTRES (~10)
+  // ══════════════════════════════════════════════════════════════
+  { type:'node',id:2380,lat:40.4200,lon:-3.7100, tags:{nameZh:'马德里皇家剧院',name:'Teatro Real Madrid',amenity:'theatre',website:'https://www.teatro-real.com','addr:city':'Madrid'}},
+  { type:'node',id:2381,lat:41.3800,lon:2.1750, tags:{nameZh:'利塞奥大剧院巴塞罗那',name:'Gran Teatre del Liceu',amenity:'theatre',website:'https://www.liceubarcelona.cat','addr:city':'Barcelona'}},
+  { type:'node',id:2382,lat:39.4700,lon:-0.3600, tags:{nameZh:'瓦伦西亚艺术宫',name:'Palau de les Arts Valencia',amenity:'arts_centre',website:'https://www.lesarts.com','addr:city':'Valencia'}},
+  { type:'node',id:2383,lat:37.3900,lon:-5.9900, tags:{nameZh:'塞维利亚弗拉门戈博物馆',name:'Museo del Baile Flamenco',amenity:'arts_centre',website:'https://www.museoflamenco.com','addr:city':'Sevilla',opening_hours:'Mo-Su 10:00-19:00'}},
+  { type:'node',id:2384,lat:43.2700,lon:-2.9400, tags:{nameZh:'毕尔巴鄂欧斯卡尔杜纳宫',name:'Palacio Euskalduna Bilbao',amenity:'arts_centre','addr:city':'Bilbao'}},
+
+  // ══════════════════════════════════════════════════════════════
+  // ATTRACTIONS (~15)
+  // ══════════════════════════════════════════════════════════════
+  { type:'node',id:2390,lat:40.4532,lon:-3.6883, tags:{nameZh:'伯纳乌球场',name:'Estadio Santiago Bernabeu',tourism:'attraction',website:'https://www.realmadrid.com','addr:city':'Madrid'}},
+  { type:'node',id:2391,lat:41.3809,lon:2.1228, tags:{nameZh:'诺坎普球场',name:'Spotify Camp Nou',tourism:'attraction',website:'https://www.fcbarcelona.com','addr:city':'Barcelona'}},
+  { type:'node',id:2392,lat:41.3900,lon:2.1700, tags:{nameZh:'兰布拉大道巴塞罗那',name:'La Rambla Barcelona',tourism:'attraction','addr:city':'Barcelona'}},
+  { type:'node',id:2393,lat:39.4530,lon:-0.3450, tags:{nameZh:'瓦伦西亚艺术科学城',name:'Ciudad de las Artes y las Ciencias',tourism:'attraction',website:'https://www.cac.es','addr:city':'Valencia'}},
+  { type:'node',id:2394,lat:40.4167,lon:-3.7036, tags:{nameZh:'马德里太阳门广场',name:'Puerta del Sol',tourism:'attraction','addr:city':'Madrid'}},
+  { type:'node',id:2395,lat:28.2700,lon:-16.6400, tags:{nameZh:'泰德峰缆车',name:'Teleferico del Teide',tourism:'attraction',website:'https://www.volcanoteide.com','addr:city':'Tenerife',opening_hours:'Mo-Su 09:00-17:00'}},
+  { type:'node',id:2396,lat:36.7200,lon:-4.4200, tags:{nameZh:'马拉加港',name:'Muelle Uno Malaga',tourism:'attraction','addr:city':'Malaga'}},
+  { type:'node',id:2397,lat:41.3800,lon:2.1900, tags:{nameZh:'巴塞罗那港',name:'Port Vell Barcelona',tourism:'attraction','addr:city':'Barcelona'}},
+  { type:'node',id:2398,lat:43.3200,lon:-1.9900, tags:{nameZh:'蒙特伊格尔多缆车',name:'Monte Igueldo',tourism:'attraction','addr:city':'San Sebastian'}},
+  { type:'node',id:2399,lat:40.4200,lon:-3.6900, tags:{nameZh:'马德里丽池公园',name:'Parque del Retiro',leisure:'park','addr:city':'Madrid'}},
+];
+
+// -- OPENING HOURS TRANSLATION --
+function translateHours(str) {
+  if (!str) return str;
+  if (LANG.current === 'zh') {
+    return str
+      .replace(/\bMo\b/g,'周一').replace(/\bTu\b/g,'周二').replace(/\bWe\b/g,'周三')
+      .replace(/\bTh\b/g,'周四').replace(/\bFr\b/g,'周五').replace(/\bSa\b/g,'周六').replace(/\bSu\b/g,'周日')
+      .replace(/\(seasonal\)/g,'(季节性开放)')
+      .replace(/Check schedule/gi,'请查看官网');
+  }
+  if (LANG.current === 'es') {
+    return str
+      .replace(/\bMo\b/g,'Lu').replace(/\bTu\b/g,'Ma').replace(/\bWe\b/g,'Mi')
+      .replace(/\bTh\b/g,'Ju').replace(/\bFr\b/g,'Vi').replace(/\bSa\b/g,'Sa').replace(/\bSu\b/g,'Do')
+      .replace(/\(seasonal\)/g,'(estacional)')
+      .replace(/Check schedule/gi,'Consultar horario');
+  }
+  return str;
+}
+
+// -- CATEGORY TRANSLATION UTILS --
+function getCategoryForVenue(tags) {
+  for (const cat of CATEGORIES) {
+    for (const [key, vals] of Object.entries(cat.tags)) {
+      const val = tags[key];
+      if (val && vals.includes(val)) return cat;
+    }
+  }
+  if (tags.man_made === 'windmill') return CATEGORIES.find(c => c.id === 'historic');
+  if (tags.historic) return CATEGORIES.find(c => c.id === 'historic');
+  if (tags.natural === 'beach') return CATEGORIES.find(c => c.id === 'beach');
+  if (tags.tourism === 'visitor_centre') return CATEGORIES.find(c => c.id === 'visitor');
+  if (tags.amenity === 'arts_centre') return CATEGORIES.find(c => c.id === 'theatre');
+  return CATEGORIES[CATEGORIES.length - 1];
+}
+
+function getCategoryById(id) {
+  return CATEGORIES.find(c => c.id === id) || CATEGORIES[CATEGORIES.length - 1];
+}
+
+// -- STATE --
+let state = {
+  allVenues: [],
+  filtered: [],
+  displayed: 0,
+  activeCategory: null,
+  activeCardId: null,
+  currentRegion: '',
+  markers: new Map(),
+  favorites: JSON.parse(localStorage.getItem('es-kids-explorer-favorites') || '[]'),
+  showFavoritesOnly: false,
+  userLocation: null,
+  userLocationMarker: null,
+};
+const PAGE_SIZE = 30;
+
+// -- MAP INIT --
+const map = L.map('map', { zoomControl: true }).setView([40.0, -3.7], 6);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  maxZoom: 19,
+}).addTo(map);
+
+const markersLayer = L.markerClusterGroup({
+  maxClusterRadius: 45,
+  spiderfyOnMaxZoom: true,
+  showCoverageOnHover: false,
+  zoomToBoundsOnClick: true,
+  disableClusteringAtZoom: 14,
+  chunkedLoading: true,
+  chunkInterval: 100,
+  chunkDelay: 10,
+}).addTo(map);
+
+// -- FILTER BAR INIT --
+function buildFilterBar() {
+  const bar = document.getElementById('filterBar');
+  const label = document.getElementById('filterLabel');
+  bar.innerHTML = '';
+  bar.appendChild(label);
+  label.textContent = T[LANG.current].filterLabel;
+
+  const catCounts = {};
+  state.allVenues.forEach(v => {
+    catCounts[v.category.id] = (catCounts[v.category.id] || 0) + 1;
+  });
+  const totalCount = state.allVenues.length;
+
+  const favCount = state.favorites.length;
+  const favChip = document.createElement('button');
+  favChip.className = 'filter-chip' + (state.showFavoritesOnly ? ' active' : '');
+  if (state.showFavoritesOnly) {
+    favChip.style.background = '#E05A1E';
+    favChip.style.borderColor = '#E05A1E';
+  }
+  favChip.innerHTML = `❤️ ${T[LANG.current].favoritesLabel}${favCount > 0 ? ` <span class="filter-chip-count">${favCount}</span>` : ''}`;
+  favChip.onclick = () => toggleFavoritesFilter();
+  bar.appendChild(favChip);
+
+  const allChip = document.createElement('button');
+  allChip.className = 'filter-chip' + (!state.showFavoritesOnly && state.activeCategory === null ? ' active' : '');
+  allChip.style.background = !state.showFavoritesOnly && state.activeCategory === null ? '#1A2B4A' : '';
+  allChip.style.borderColor = !state.showFavoritesOnly && state.activeCategory === null ? '#1A2B4A' : '';
+  allChip.innerHTML = totalCount > 0
+    ? `${T[LANG.current].allLabel} <span class="filter-chip-count">${totalCount}</span>`
+    : T[LANG.current].allLabel;
+  allChip.onclick = () => setFilter(null);
+  bar.appendChild(allChip);
+
+  CATEGORIES.forEach(cat => {
+    const count = catCounts[cat.id] || 0;
+    const chip = document.createElement('button');
+    const isActive = !state.showFavoritesOnly && state.activeCategory === cat.id;
+    chip.className = 'filter-chip' + (isActive ? ' active' : '') + (totalCount > 0 && count === 0 ? ' no-data' : '');
+    if (isActive) {
+      chip.style.background = cat.color;
+      chip.style.borderColor = cat.color;
+    }
+    const countBadge = totalCount > 0 ? ` <span class="filter-chip-count">${count}</span>` : '';
+    chip.innerHTML = `${cat.emoji} ${cat[LANG.current] || cat.en}${countBadge}`;
+    chip.onclick = () => setFilter(cat.id);
+    bar.appendChild(chip);
+  });
+
+  if (typeof buildAgeFilterPills === 'function') buildAgeFilterPills();
+}
+
+function setFilter(catId) {
+  state.activeCategory = catId;
+  state.showFavoritesOnly = false;
+  state.displayed = 0;
+  if (state.allVenues.length === 0) {
+    buildFilterBar();
+    const cat = catId ? CATEGORIES.find(c => c.id === catId) : null;
+    const catName = cat ? (cat[LANG.current] || cat.en) : '';
+    if (catId && cat) {
+      document.getElementById('emptyTitle').textContent = T[LANG.current].browseCategory(catName);
+      document.getElementById('emptyDesc').textContent = T[LANG.current].browseCategoryDesc;
+    } else {
+      updateEmptyStateText();
+    }
+    searchInput.focus();
+    return;
+  }
+  applyFilter();
+  buildFilterBar();
+}
+
+function applyFilter() {
+  let list = state.activeCategory
+    ? state.allVenues.filter(v => v.category.id === state.activeCategory)
+    : [...state.allVenues];
+  if (state.showFavoritesOnly) {
+    list = list.filter(v => state.favorites.includes(v.id));
+  }
+  if (typeof activeAgeFilter !== 'undefined' && activeAgeFilter !== 'all') {
+    const ageRange = typeof AGE_FILTER_RANGES !== 'undefined'
+      ? AGE_FILTER_RANGES.find(a => a.id === activeAgeFilter) : null;
+    if (ageRange && ageRange.categories) {
+      list = list.filter(v => ageRange.categories.includes(v.category.id));
+    }
+  }
+  if (state.userLocation) {
+    list.forEach(v => {
+      v._userDist = haversine(state.userLocation[0], state.userLocation[1], v.lat, v.lon);
+    });
+    list.sort((a, b) => a._userDist - b._userDist);
+  }
+  state.filtered = list;
+  renderList();
+  renderMarkers();
+}
+
+// -- SEARCH --
+const searchInput = document.getElementById('searchInput');
+const autocompleteEl = document.getElementById('autocomplete');
+let focusedIdx = -1;
+
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim().toLowerCase();
+  if (!q) { autocompleteEl.classList.remove('open'); return; }
+  const regionMatches = SPANISH_REGIONS.filter(r =>
+    r.name.toLowerCase().includes(q) || (r.nameZh && r.nameZh.includes(q))
+  ).slice(0, 5);
+  const venueSource = state.allVenues.length > 0 ? state.allVenues : [];
+  const staticVenueMatches = STATIC_ES_VENUES
+    .filter(v => v.tags.name && (v.tags.name.toLowerCase().includes(q) || (v.tags.nameZh && v.tags.nameZh.includes(q))))
+    .map(v => ({
+      name: v.tags.name,
+      nameZh: v.tags.nameZh || '',
+      type: 'venue',
+      lat: v.lat,
+      lon: v.lon,
+      emoji: getCategoryForVenue(v.tags).emoji,
+      catLabel: getCategoryForVenue(v.tags)[LANG.current] || getCategoryForVenue(v.tags).en,
+      city: v.tags['addr:city'] || '',
+      id: `${v.type}/${v.id}`,
+    }));
+  const loadedVenueMatches = venueSource
+    .filter(v => (v.name.toLowerCase().includes(q) || (v.nameZh && v.nameZh.includes(q))) && !staticVenueMatches.find(s => s.name === v.name))
+    .map(v => ({
+      name: v.name,
+      nameZh: v.nameZh || '',
+      type: 'venue',
+      lat: v.lat,
+      lon: v.lon,
+      emoji: v.category.emoji,
+      catLabel: v.category[LANG.current] || v.category.en,
+      city: v.address ? v.address.split(',').pop().trim() : '',
+      id: v.id,
+    }));
+  const allVenueMatches = [...staticVenueMatches, ...loadedVenueMatches].slice(0, 5);
+  renderAutocomplete(regionMatches, q, allVenueMatches);
+});
+
+searchInput.addEventListener('keydown', e => {
+  const items = autocompleteEl.querySelectorAll('.autocomplete-item');
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    focusedIdx = Math.min(focusedIdx + 1, items.length - 1);
+    items.forEach((el, i) => el.classList.toggle('focused', i === focusedIdx));
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    focusedIdx = Math.max(focusedIdx - 1, 0);
+    items.forEach((el, i) => el.classList.toggle('focused', i === focusedIdx));
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (focusedIdx >= 0 && items[focusedIdx]) {
+      items[focusedIdx].click();
+    } else if (searchInput.value.trim()) {
+      searchRegion(searchInput.value.trim());
+    }
+  } else if (e.key === 'Escape') {
+    autocompleteEl.classList.remove('open');
+  }
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.header-search')) autocompleteEl.classList.remove('open');
+});
+
+function renderAutocomplete(regionMatches, q, venueMatches) {
+  focusedIdx = -1;
+  venueMatches = venueMatches || [];
+  if (!regionMatches.length && !venueMatches.length) { autocompleteEl.classList.remove('open'); return; }
+  const safeQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let html = '';
+  if ('near me'.includes(q) || '我附近'.includes(q) || 'cerca de mi'.includes(q) || 'nearme'.includes(q.replace(/\s/g,''))) {
+    html += `<div class="autocomplete-item" onclick="activateNearMe()">
+      <span class="venue-emoji">📍</span>
+      <span>${T[LANG.current].nearMe}</span>
+      <span class="region-type">${T[LANG.current].nearMeLocationType}</span>
+    </div>`;
+  }
+  if (venueMatches.length > 0) {
+    html += `<div class="autocomplete-section-label">${T[LANG.current].venuesSection}</div>`;
+    html += venueMatches.map(v => {
+      const safeName = escapeHtml(v.name);
+      const highlighted = safeName.replace(
+        new RegExp(`(${safeQ})`, 'gi'),
+        '<strong style="color:var(--primary)">$1</strong>'
+      );
+      return `<div class="autocomplete-item" data-venue-lat="${v.lat}" data-venue-lon="${v.lon}" data-venue-id="${v.id}" onclick="searchVenueFromAutocomplete(${v.lat},${v.lon},'${v.id.replace(/'/g,"\\'")}','${v.name.replace(/'/g,"\\'")}')">
+        <span class="venue-emoji">${v.emoji}</span>
+        <span>${highlighted}<span class="venue-result-detail"> &middot; ${v.city}</span></span>
+        <span class="region-type">${v.catLabel}</span>
+      </div>`;
+    }).join('');
+  }
+  if (regionMatches.length > 0) {
+    html += `<div class="autocomplete-section-label">${T[LANG.current].regionsSection}</div>`;
+    html += regionMatches.map(r => {
+      const safeName = escapeHtml(r.name);
+      const highlighted = safeName.replace(
+        new RegExp(`(${safeQ})`, 'gi'),
+        '<strong style="color:var(--primary)">$1</strong>'
+      );
+      const zhLabel = r.nameZh ? ` ${r.nameZh}` : '';
+      const escapedName = r.name.replace(/'/g, "\\'").replace(/[<>"]/g, '');
+      return `<div class="autocomplete-item" onclick="searchRegion('${escapedName}')">
+        <span>${highlighted}${zhLabel}</span>
+        <span class="region-type">${r.type === 'province' ? 'Comunidad' : 'City'}</span>
+      </div>`;
+    }).join('');
+  }
+  autocompleteEl.innerHTML = html;
+  autocompleteEl.classList.add('open');
+}
+
+function clearSearch() {
+  searchInput.value = '';
+  autocompleteEl.classList.remove('open');
+  searchInput.focus();
+  fullReset();
+}
+
+function resetHome() {
+  searchInput.value = '';
+  autocompleteEl.classList.remove('open');
+  state.activeCategory = null;
+  state.activeCardId = null;
+  state.showFavoritesOnly = false;
+  state.displayed = 0;
+  if (typeof activeAgeFilter !== 'undefined') activeAgeFilter = 'all';
+  markersLayer.clearLayers();
+  state.markers.clear();
+  map.setView([40.0, -3.7], 6);
+  showOverlay(false);
+  if (typeof closeDetailPanel === 'function') closeDetailPanel();
+  loadStaticVenues();
+}
+
+function fullReset() {
+  state.allVenues = [];
+  state.filtered = [];
+  state.displayed = 0;
+  state.activeCategory = null;
+  state.activeCardId = null;
+  state.currentRegion = '';
+  state.showFavoritesOnly = false;
+  if (typeof activeAgeFilter !== 'undefined') activeAgeFilter = 'all';
+  markersLayer.clearLayers();
+  state.markers.clear();
+  searchInput.value = '';
+  autocompleteEl.classList.remove('open');
+  map.setView([40.0, -3.7], 6);
+  showOverlay(false);
+  document.getElementById('resultCountText').textContent = T[LANG.current].resultLabel;
+  document.getElementById('emptyState').style.display = 'flex';
+  document.getElementById('venueList').style.display = 'none';
+  document.getElementById('venueList').innerHTML = '';
+  document.getElementById('categorySummary').innerHTML = '';
+  closeDetailPanel();
+  updateEmptyStateText();
+  buildFilterBar();
+}
+
+function showToast(message, duration = 3000) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => toast.classList.remove('show'), duration);
+}
+
+const scrollTopBtn = document.getElementById('scrollTopBtn');
+document.getElementById('venueList').addEventListener('scroll', function() {
+  scrollTopBtn.classList.toggle('visible', this.scrollTop > 200);
+});
+scrollTopBtn.addEventListener('click', () => {
+  document.getElementById('venueList').scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+// -- GEOCODE + OVERPASS --
+async function searchRegion(name) {
+  searchInput.value = name;
+  autocompleteEl.classList.remove('open');
+  state.currentRegion = name;
+
+  showOverlay(true);
+  document.getElementById('resultCountText').innerHTML = T[LANG.current].searching;
+
+  try {
+    const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(name + ' Spain')}&format=json&limit=1&addressdetails=1`;
+    const geoRes = await fetch(nominatimUrl);
+    const geoData = await geoRes.json();
+
+    if (!geoData.length) {
+      showToast(T[LANG.current].regionNotFound);
+      showOverlay(false);
+      return;
+    }
+
+    const place = geoData[0];
+    const [s, n, w, e] = place.boundingbox.map(Number);
+    const bbox = `${s},${w},${n},${e}`;
+
+    map.fitBounds([[s, w], [n, e]], { padding: [20, 20] });
+
+    const overpassQuery = buildOverpassQuery(bbox);
+    const osmData = await fetchOverpass(overpassQuery);
+
+    processOSMData(osmData.elements);
+    showOverlay(false);
+
+  } catch (err) {
+    console.error('Search error:', err);
+    showOverlay(false);
+    document.getElementById('resultCountText').innerHTML =
+      `&#9888;&#65039; Error: ${err.message || err} - please check your connection and retry`;
+  }
+}
+
+const OVERPASS_ENDPOINTS = [
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.openstreetmap.fr/api/interpreter',
+  'https://overpass-api.de/api/interpreter',
+];
+
+function buildOverpassQuery(bbox) {
+  const b = bbox;
+  return `[out:json][timeout:60];
+(
+  node["name"]["tourism"~"museum|gallery|aquarium|zoo|theme_park|attraction|visitor_centre"](${b});
+  node["name"]["leisure"~"playground|water_park|ice_rink|miniature_golf|nature_reserve|marina"](${b});
+  node["name"]["amenity"~"theatre|cinema"](${b});
+  node["name"]["natural"="beach"](${b});
+  node["name"]["historic"~"castle|ruins|monument|fort|mill"](${b});
+  node["name"]["man_made"="windmill"](${b});
+  way["name"]["tourism"~"museum|gallery|aquarium|zoo|theme_park|attraction|visitor_centre"](${b});
+  way["name"]["leisure"~"playground|water_park|nature_reserve"](${b});
+  way["name"]["amenity"~"theatre|cinema"](${b});
+  way["name"]["natural"="beach"](${b});
+  way["name"]["historic"~"castle|ruins|fort|mill"](${b});
+  way["name"]["man_made"="windmill"](${b});
+  relation["name"]["tourism"~"museum|zoo|theme_park"](${b});
+  relation["name"]["leisure"="nature_reserve"](${b});
+  relation["name"]["natural"="beach"](${b});
+);
+out center;`;
+}
+
+// Spain bounding box (including Canary Islands and Balearic Islands)
+const ES_BBOX = '27.63,-18.17,43.79,4.33';
+
+function buildCategoryQuery(catId, bbox) {
+  const cat = CATEGORIES.find(c => c.id === catId);
+  if (!cat) return buildOverpassQuery(bbox);
+  const stmts = [];
+  Object.entries(cat.tags).forEach(([key, vals]) => {
+    const op = vals.length === 1 ? '=' : '~';
+    const val = vals.join('|');
+    ['node', 'way', 'relation'].forEach(t =>
+      stmts.push(`  ${t}["name"]["${key}"${op}"${val}"](${bbox});`)
+    );
+  });
+  return `[out:json][timeout:90];\n(\n${stmts.join('\n')}\n);\nout center;`;
+}
+
+async function searchES(catId) {
+  const cat = catId ? CATEGORIES.find(c => c.id === catId) : null;
+  const catName = cat ? (cat[LANG.current] || cat.en) : '';
+  const regionLabel = cat
+    ? T[LANG.current].allCountryCat(catName)
+    : T[LANG.current].allCountry;
+
+  state.currentRegion = regionLabel;
+  state.activeCategory = catId;
+  state.allVenues = [];
+  state.filtered = [];
+  state.displayed = 0;
+  markersLayer.clearLayers();
+  state.markers.clear();
+
+  showOverlay(true);
+  document.getElementById('resultCountText').innerHTML = T[LANG.current].searching;
+  map.setView([40.0, -3.7], 6);
+  searchInput.value = '';
+
+  try {
+    const query = catId ? buildCategoryQuery(catId, ES_BBOX) : buildOverpassQuery(ES_BBOX);
+    const osmData = await fetchOverpass(query);
+    processOSMData(osmData.elements);
+    showOverlay(false);
+  } catch (err) {
+    console.error('ES search error:', err);
+    showOverlay(false);
+    document.getElementById('resultCountText').innerHTML =
+      `&#9888;&#65039; ${err.message || err} - please retry`;
+  }
+}
+
+async function fetchOverpass(query) {
+  let lastErr;
+  for (let i = 0; i < OVERPASS_ENDPOINTS.length; i++) {
+    const url = OVERPASS_ENDPOINTS[i] + '?data=' + encodeURIComponent(query);
+    const controller = new AbortController();
+    const tid = setTimeout(() => controller.abort(), 35000);
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(tid);
+      if (res.ok) {
+        const json = await res.json();
+        if (json.remark && /timed out|timeout/i.test(json.remark)) {
+          lastErr = new Error('Server timeout'); continue;
+        }
+        return json;
+      }
+      lastErr = new Error(`HTTP ${res.status}`);
+    } catch (e) {
+      clearTimeout(tid);
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error('All Overpass endpoints failed');
+}
+
+function processOSMData(elements) {
+  const venues = [];
+  const seen = new Set();
+
+  for (const el of elements) {
+    const tags = el.tags || {};
+    const name = tags.name || tags['name:es'] || tags['name:en'];
+    if (!name) continue;
+
+    const lat = el.lat ?? el.center?.lat;
+    const lon = el.lon ?? el.center?.lon;
+    if (!lat || !lon) continue;
+
+    const key = `${name.toLowerCase()}-${Math.round(lat*1000)}-${Math.round(lon*1000)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const cat = getCategoryForVenue(tags);
+    const rawWebsite = tags.website || tags['contact:website'] || tags['url'] || '';
+    const website = rawWebsite
+      ? (rawWebsite.startsWith('http') ? rawWebsite : 'https://' + rawWebsite)
+      : '';
+
+    const city = tags['addr:city'] || tags['addr:town'] || tags['addr:village'] || '';
+    const street = [tags['addr:street'], tags['addr:housenumber']].filter(Boolean).join(' ');
+    const address = [street, city].filter(Boolean).join(', ');
+
+    venues.push({
+      id: `${el.type}/${el.id}`,
+      name,
+      nameZh: tags['name:zh'] || tags['name:zh-Hans'] || tags.nameZh || '',
+      lat, lon,
+      category: cat,
+      website,
+      address,
+      phone: tags.phone || tags['contact:phone'] || '',
+      openingHours: tags.opening_hours || '',
+      osmType: el.type,
+      osmId: el.id,
+    });
+  }
+
+  venues.sort((a, b) => {
+    if (a.category.id !== 'attraction' && b.category.id === 'attraction') return -1;
+    if (a.category.id === 'attraction' && b.category.id !== 'attraction') return 1;
+    return a.name.localeCompare(b.name);
+  });
+
+  state.allVenues = venues;
+  state.displayed = 0;
+  applyFilter();
+  buildFilterBar();
+
+  document.getElementById('resultCountText').innerHTML =
+    venues.length
+      ? T[LANG.current].found(venues.length, state.currentRegion)
+      : T[LANG.current].notFound;
+
+  renderCategorySummary();
+}
+
+// -- RENDER LIST --
+function renderList() {
+  const list = document.getElementById('venueList');
+  const empty = document.getElementById('emptyState');
+
+  if (state.allVenues.length === 0) {
+    empty.style.display = 'flex';
+    list.style.display = 'none';
+    updateEmptyStateText();
+    if (state.activeCategory) {
+      const cat = CATEGORIES.find(c => c.id === state.activeCategory);
+      const catName = cat ? (cat[LANG.current] || cat.en) : '';
+      document.getElementById('emptyTitle').textContent = T[LANG.current].searchRegionFirst;
+      document.getElementById('emptyDesc').textContent = T[LANG.current].searchRegionFirstDesc(catName);
+    }
+    return;
+  }
+  if (state.filtered.length === 0) {
+    empty.style.display = 'flex';
+    list.style.display = 'none';
+    const cat = CATEGORIES.find(c => c.id === state.activeCategory);
+    const catName = cat ? (cat[LANG.current] || cat.en) : '';
+    document.getElementById('emptyTitle').textContent = T[LANG.current].noInRegion(catName, state.currentRegion);
+    document.getElementById('emptyDesc').textContent = T[LANG.current].tryOtherCategory;
+    return;
+  }
+  empty.style.display = 'none';
+  list.style.display = 'flex';
+
+  const toShow = state.filtered.slice(0, state.displayed + PAGE_SIZE);
+  state.displayed = toShow.length;
+
+  const frag = document.createDocumentFragment();
+
+  toShow.forEach(v => {
+    const card = document.createElement('div');
+    card.className = 'venue-card' + (v.id === state.activeCardId ? ' active' : '');
+    card.id = 'card-' + v.id.replace(/[^a-z0-9]/gi, '-');
+    const isFav = state.favorites.includes(v.id);
+    const distHtml = v._userDist != null ? `<span class="venue-distance">📍 ${v._userDist.toFixed(1)} km</span>` : '';
+    card.innerHTML = `
+      <button class="venue-fav-btn ${isFav ? 'favorited' : ''}" onclick="event.stopPropagation(); toggleFavorite('${v.id.replace(/'/g,"\\'")}', this)" title="${isFav ? 'Remove favorite' : 'Add favorite'}">${isFav ? '❤️' : '♡'}</button>
+      <div class="venue-card-top">
+        <div class="venue-icon" style="background:${v.category.bg}">${v.category.emoji}</div>
+        <div class="venue-info">
+          <div class="venue-name">${v.name}</div>
+          ${v.nameZh ? `<div class="venue-name-zh">${v.nameZh}</div>` : ''}
+          <div class="venue-meta">
+            <span class="venue-tag" style="background:${v.category.bg};color:${v.category.color}">
+              ${v.category[LANG.current] || v.category.en}
+            </span>
+            ${distHtml}
+            ${v.address ? `<span class="venue-address">
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="4" r="2.5" stroke="currentColor" stroke-width="1.2"/><path d="M5 10 C2 7 0.5 5.5 0.5 4a4.5 4.5 0 019 0c0 1.5-1.5 3-4.5 6z" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>
+              ${v.address}
+            </span>` : ''}
+          </div>
+          ${v.openingHours ? `<div class="venue-detail-row">\u{1F552} ${translateHours(v.openingHours)}</div>` : ''}
+          ${v.phone ? `<div class="venue-detail-row">\u{1F4DE} <a href="tel:${v.phone}">${v.phone}</a></div>` : ''}
+        </div>
+      </div>
+      <div class="venue-actions">
+        ${v.website
+          ? `<a class="btn-website" href="${v.website}" target="_blank" rel="noopener">${T[LANG.current].website}</a>`
+          : `<span class="btn-website" style="opacity:.45;cursor:default">${T[LANG.current].noWebsite}</span>`
+        }
+        <a class="btn-nav" href="https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lon}" target="_blank" rel="noopener">${T[LANG.current].navigate}</a>
+        <button class="btn-map" onclick="flyToVenue('${v.id}')">${T[LANG.current].flyTo}</button>
+      </div>
+    `;
+    card.addEventListener('click', e => {
+      if (e.target.closest('a,button')) return;
+      selectVenue(v.id);
+    });
+    frag.appendChild(card);
+  });
+
+  list.innerHTML = '';
+  list.appendChild(frag);
+
+  if (state.displayed < state.filtered.length) {
+    const btn = document.createElement('button');
+    btn.className = 'load-more-btn';
+    btn.textContent = `${T[LANG.current].loadMore} (${state.filtered.length - state.displayed} more)`;
+    btn.onclick = () => { renderList(); };
+    list.appendChild(btn);
+  }
+}
+
+function renderCategorySummary() {
+  const el = document.getElementById('categorySummary');
+  if (!state.allVenues.length) { el.innerHTML = ''; return; }
+  const counts = {};
+  state.allVenues.forEach(v => { counts[v.category.id] = (counts[v.category.id] || 0) + 1; });
+  el.innerHTML = CATEGORIES
+    .filter(cat => counts[cat.id])
+    .map(cat => `<span class="category-summary-chip" style="background:${cat.bg};color:${cat.color}">
+      ${cat.emoji} ${counts[cat.id]}
+    </span>`).join('');
+}
+
+function updateEmptyStateText() {
+  document.getElementById('emptyTitle').textContent = T[LANG.current].emptyTitle;
+  document.getElementById('emptyDesc').textContent = T[LANG.current].emptyDesc;
+}
+
+// -- RENDER MARKERS --
+const _iconCache = {};
+function getIcon(cat) {
+  if (!_iconCache[cat.id]) {
+    _iconCache[cat.id] = L.divIcon({
+      html: `<div class="map-marker" style="background:${cat.color}"><div class="map-marker-inner">${cat.emoji}</div></div>`,
+      className: '', iconSize: [34, 34], iconAnchor: [17, 34], popupAnchor: [0, -36],
+    });
+  }
+  return _iconCache[cat.id];
+}
+
+function renderMarkers() {
+  markersLayer.clearLayers();
+  state.markers.clear();
+
+  const batch = [];
+  state.filtered.forEach(v => {
+    const marker = L.marker([v.lat, v.lon], { icon: getIcon(v.category) });
+    marker.bindPopup(() => buildPopup(v), { maxWidth: 280, minWidth: 260 });
+    marker.on('click', () => selectVenue(v.id));
+    state.markers.set(v.id, marker);
+    batch.push(marker);
+  });
+  markersLayer.addLayers(batch);
+}
+
+function buildPopup(v) {
+  return `<div class="popup-content">
+    <div class="popup-header">
+      <div class="popup-icon" style="background:${v.category.bg}">${v.category.emoji}</div>
+      <div>
+        <div class="popup-name">${v.name}</div>
+        ${v.nameZh ? `<div class="popup-name-zh">${v.nameZh}</div>` : ''}
+      </div>
+    </div>
+    ${v.address ? `<div class="popup-address">\u{1F4CD} ${v.address}</div>` : ''}
+    ${v.openingHours ? `<div class="popup-address">\u{1F552} ${translateHours(v.openingHours)}</div>` : ''}
+    ${v.phone ? `<div class="popup-address">\u{1F4DE} <a href="tel:${v.phone}" style="color:var(--primary);text-decoration:none">${v.phone}</a></div>` : ''}
+    <div style="display:flex;gap:6px">
+      ${v.website
+        ? `<a class="popup-website" href="${v.website}" target="_blank" rel="noopener" style="flex:1">${T[LANG.current].website}</a>`
+        : ''
+      }
+      <a class="popup-website" href="https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lon}" target="_blank" rel="noopener" style="flex:1;background:#4285F4">${T[LANG.current].navigate}</a>
+    </div>
+  </div>`;
+}
+
+// -- VENUE SELECTION --
+function selectVenue(id) {
+  state.activeCardId = id;
+  document.querySelectorAll('.venue-card').forEach(c => c.classList.remove('active'));
+  const cardEl = document.getElementById('card-' + id.replace(/[^a-z0-9]/gi, '-'));
+  if (cardEl) {
+    cardEl.classList.add('active');
+    cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  const marker = state.markers.get(id);
+  if (marker) { marker.openPopup(); }
+}
+
+function flyToVenue(id) {
+  const v = state.allVenues.find(x => x.id === id);
+  if (!v) return;
+  map.flyTo([v.lat, v.lon], 16, { duration: 1 });
+  selectVenue(id);
+}
+
+function showOverlay(show) {
+  const overlay = document.getElementById('mapOverlay');
+  document.getElementById('loadingText').textContent = T[LANG.current].loadingVenues;
+  document.getElementById('loadingHint').textContent = show ? T[LANG.current].loadingHint : '';
+  overlay.classList.toggle('hidden', !show);
+}
+
+// -- LANGUAGE --
+function setLang(lang) {
+  LANG.current = lang;
+  document.querySelectorAll('.lang-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.lang === lang);
+  });
+  document.getElementById('searchInput').placeholder = T[lang].searchPlaceholder;
+  updateEmptyStateText();
+  buildFilterBar();
+  if (state.allVenues.length) {
+    document.getElementById('resultCountText').innerHTML =
+      T[lang].found(state.filtered.length, state.currentRegion);
+    renderList();
+    renderMarkers();
+    renderCategorySummary();
+  } else {
+    document.getElementById('resultCountText').textContent = T[lang].resultLabel;
+  }
+  const wb = document.getElementById('weatherBanner');
+  if (wb && wb.style.display !== 'none') {
+    document.getElementById('weatherBannerText').textContent = T[lang].weatherBannerText;
+    document.getElementById('weatherBannerBtn').textContent = T[lang].weatherBannerBtn;
+  }
+}
+
+function showSkeletons() {
+  const list = document.getElementById('venueList');
+  document.getElementById('emptyState').style.display = 'none';
+  list.style.display = 'flex';
+  list.innerHTML = Array(4).fill(0).map(() => `
+    <div class="skeleton-card">
+      <div style="display:flex;gap:11px;align-items:center">
+        <div class="skeleton" style="width:36px;height:36px;border-radius:50%;flex-shrink:0"></div>
+        <div style="flex:1">
+          <div class="skeleton" style="height:12px;margin-bottom:8px;width:70%"></div>
+          <div class="skeleton" style="height:10px;width:45%"></div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+const _origSearch = searchRegion;
+window.searchRegion = async function(name) {
+  showSkeletons();
+  return _origSearch(name);
+};
+
+function loadStaticVenues() {
+  state.currentRegion = T[LANG.current].featuredRegion;
+  processOSMData(STATIC_ES_VENUES);
+}
+
+// -- AI CHAT ENGINE --
+const CITY_COORDS = {
+  madrid:[40.42,-3.70],barcelona:[41.39,2.17],valencia:[39.47,-0.38],sevilla:[37.39,-6.00],
+  malaga:[36.72,-4.42],bilbao:[43.26,-2.93],granada:[37.18,-3.60],cordoba:[37.89,-4.78],
+  'san sebastian':[43.32,-1.98],palma:[39.57,2.65],zaragoza:[41.66,-0.88],alicante:[38.35,-0.49],
+  salamanca:[40.97,-5.67],toledo:[39.86,-4.02],santiago:[42.88,-8.54],girona:[41.98,2.82],
+  ibiza:[38.91,1.43],tenerife:[28.47,-16.25],'gran canaria':[27.76,-15.55],cadiz:[36.53,-6.29],
+  marbella:[36.51,-4.88],tarragona:[41.12,1.25],segovia:[40.95,-4.12],avila:[40.64,-4.70],
+  burgos:[42.35,-3.70],leon:[42.60,-5.57],oviedo:[43.36,-5.85],santander:[43.46,-3.81],
+  pamplona:[42.81,-1.65],ronda:[36.75,-5.16],
+  // Chinese aliases
+  马德里:[40.42,-3.70],巴塞罗那:[41.39,2.17],瓦伦西亚:[39.47,-0.38],塞维利亚:[37.39,-6.00],
+  马拉加:[36.72,-4.42],毕尔巴鄂:[43.26,-2.93],格拉纳达:[37.18,-3.60],科尔多瓦:[37.89,-4.78],
+  圣塞巴斯蒂安:[43.32,-1.98],帕尔马:[39.57,2.65],萨拉戈萨:[41.66,-0.88],阿利坎特:[38.35,-0.49],
+  萨拉曼卡:[40.97,-5.67],托莱多:[39.86,-4.02],圣地亚哥:[42.88,-8.54],赫罗纳:[41.98,2.82],
+  伊维萨:[38.91,1.43],特内里费:[28.47,-16.25],大加那利:[27.76,-15.55],加的斯:[36.53,-6.29],
+  马贝拉:[36.51,-4.88],塔拉戈纳:[41.12,1.25],塞戈维亚:[40.95,-4.12],阿维拉:[40.64,-4.70],
+  布尔戈斯:[42.35,-3.70],莱昂:[42.60,-5.57],奥维耶多:[43.36,-5.85],桑坦德:[43.46,-3.81],
+  潘普洛纳:[42.81,-1.65],龙达:[36.75,-5.16],
+};
+
+const INTEREST_MAP = {
+  '动物':['zoo','children_farm'],'动物园':['zoo'],'农场':['children_farm'],'儿童农场':['children_farm'],
+  '博物馆':['museum'],'科学':['museum'],'艺术':['museum'],
+  '游乐园':['theme_park'],'主题公园':['theme_park'],'过山车':['theme_park'],'游乐场':['theme_park','indoor_playground'],
+  '室内':['indoor_playground','museum','aquarium'],'下雨':['indoor_playground','museum','aquarium'],
+  '海滩':['beach'],'海边':['beach'],'沙滩':['beach'],'游泳':['beach','sports'],
+  '城堡':['historic'],'历史':['historic'],'古迹':['historic'],
+  '自然':['nature'],'公园':['nature'],'森林':['nature'],
+  '水族馆':['aquarium'],'鱼':['aquarium'],
+  '滑冰':['sports'],'运动':['sports'],
+  '剧院':['theatre'],'电影':['theatre'],
+  '室内游乐':['indoor_playground'],'蹦床':['indoor_playground'],
+  '中餐':['chinese_restaurant'],'中国菜':['chinese_restaurant'],'自助餐':['buffet'],'铁板烧':['buffet'],
+  'animal':['zoo','children_farm'],'zoo':['zoo'],'farm':['children_farm'],
+  'museum':['museum'],'science':['museum'],'art':['museum'],
+  'theme park':['theme_park'],'amusement':['theme_park'],'roller coaster':['theme_park'],
+  'indoor':['indoor_playground','museum','aquarium'],'rain':['indoor_playground','museum','aquarium'],
+  'beach':['beach'],'sea':['beach'],'swim':['beach','sports'],'playa':['beach'],
+  'castle':['historic'],'history':['historic'],'castillo':['historic'],'alhambra':['historic'],
+  'nature':['nature'],'park':['nature'],'naturaleza':['nature'],
+  'aquarium':['aquarium'],'acuario':['aquarium'],
+  'sport':['sports'],'deporte':['sports'],
+  'theatre':['theatre'],'teatro':['theatre'],'cinema':['theatre'],'cine':['theatre'],
+  'playground':['indoor_playground','playground'],'trampoline':['indoor_playground'],
+  'chinese':['chinese_restaurant'],'chino':['chinese_restaurant'],'buffet':['buffet'],'wok':['buffet'],
+  'portaventura':['theme_park'],'warner':['theme_park'],'tibidabo':['theme_park'],
+};
+
+const AGE_HINTS = {
+  '婴儿':1,'宝宝':2,'1岁':1,'2岁':2,'3岁':3,'幼儿':3,'小朋友':5,
+  '4岁':4,'5岁':5,'6岁':6,'7岁':7,'8岁':8,'9岁':9,'10岁':10,
+  '学龄':7,'小学':8,'teenager':13,'青少年':13,'toddler':2,'baby':1,
+  'bebe':1,'nino':5,'anos':null,
+};
+
+function haversine(lat1,lon1,lat2,lon2) {
+  const R = 6371;
+  const dLat = (lat2-lat1)*Math.PI/180;
+  const dLon = (lon2-lon1)*Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function parseUserMessage(msg) {
+  const lower = msg.toLowerCase();
+  const result = { city: null, coords: null, categories: new Set(), age: null, maxDist: null, raw: msg };
+
+  for (const [name, coords] of Object.entries(CITY_COORDS)) {
+    if (lower.includes(name.toLowerCase())) {
+      result.city = name;
+      result.coords = coords;
+      break;
+    }
+  }
+
+  for (const [kw, cats] of Object.entries(INTEREST_MAP)) {
+    if (lower.includes(kw.toLowerCase())) {
+      cats.forEach(c => result.categories.add(c));
+    }
+  }
+
+  for (const [kw, age] of Object.entries(AGE_HINTS)) {
+    if (age !== null && lower.includes(kw)) { result.age = age; break; }
+  }
+
+  const distMatch = lower.match(/(\d+)\s*(km|公里|分钟|min)/);
+  if (distMatch) {
+    const num = parseInt(distMatch[1]);
+    if (distMatch[2] === '分钟' || distMatch[2] === 'min') {
+      result.maxDist = num * 1.2;
+    } else {
+      result.maxDist = num;
+    }
+  }
+
+  return result;
+}
+
+function recommendVenues(parsed) {
+  let venues = [...STATIC_ES_VENUES].map(v => {
+    const tags = v.tags || {};
+    const cat = getCategoryForVenue(tags);
+    return { ...v, _cat: cat, _name: tags.name, _city: tags['addr:city'] || '' };
+  });
+
+  if (parsed.categories.size > 0) {
+    venues = venues.filter(v => parsed.categories.has(v._cat.id));
+  }
+
+  if (parsed.coords) {
+    venues.forEach(v => {
+      v._dist = haversine(parsed.coords[0], parsed.coords[1], v.lat, v.lon);
+    });
+    if (parsed.maxDist) {
+      venues = venues.filter(v => v._dist <= parsed.maxDist);
+    }
+    venues.sort((a, b) => a._dist - b._dist);
+  } else {
+    venues.sort(() => Math.random() - 0.5);
+  }
+
+  if (parsed.age !== null) {
+    if (parsed.age <= 3) {
+      const priority = ['children_farm', 'indoor_playground', 'playground', 'zoo'];
+      venues.sort((a, b) => {
+        const aP = priority.indexOf(a._cat.id);
+        const bP = priority.indexOf(b._cat.id);
+        if (aP >= 0 && bP < 0) return -1;
+        if (aP < 0 && bP >= 0) return 1;
+        return (a._dist || 0) - (b._dist || 0);
+      });
+    } else if (parsed.age >= 8) {
+      const priority = ['theme_park', 'sports', 'museum', 'historic'];
+      venues.sort((a, b) => {
+        const aP = priority.indexOf(a._cat.id);
+        const bP = priority.indexOf(b._cat.id);
+        if (aP >= 0 && bP < 0) return -1;
+        if (aP < 0 && bP >= 0) return 1;
+        return (a._dist || 0) - (b._dist || 0);
+      });
+    }
+  }
+
+  return venues.slice(0, 6);
+}
+
+function buildChatResponse(parsed, venues) {
+  const isZh = /[\u4e00-\u9fff]/.test(parsed.raw);
+  const isEs = /[áéíóúñ¿¡]|(?:^|\s)(yo|tu|el|ella|nosotros|los|las|una|para|con|en|cerca|nino|playa)(?:\s|$)/i.test(parsed.raw);
+  const chatLang = isZh ? 'zh' : (isEs ? 'es' : 'en');
+  let parts = [];
+
+  if (venues.length === 0) {
+    const noMatch = { en: "Sorry, no exact matches found. Try different keywords or a wider range?", zh: '抱歉，没有找到完全匹配的场地。试试换个关键词或放宽距离范围？', es: 'Lo siento, no se encontraron resultados. Prueba con otras palabras clave o un rango mas amplio.' };
+    return noMatch[chatLang];
+  }
+
+  if (chatLang === 'zh') {
+    let opener = '为你推荐以下场地';
+    if (parsed.city) opener = `在 ${parsed.city} 附近为你推荐`;
+    if (parsed.age) opener += `（适合${parsed.age}岁孩子）`;
+    opener += '：';
+    parts.push(opener);
+  } else if (chatLang === 'es') {
+    let opener = 'Aqui tienes mis recomendaciones';
+    if (parsed.city) opener = `Cerca de ${parsed.city}, estas son mis sugerencias`;
+    if (parsed.age) opener += ` (para ninos de ${parsed.age} anos)`;
+    opener += ':';
+    parts.push(opener);
+  } else {
+    let opener = 'Here are my recommendations';
+    if (parsed.city) opener = `Near ${parsed.city}, here are my picks`;
+    if (parsed.age) opener += ` (for age ${parsed.age})`;
+    opener += ':';
+    parts.push(opener);
+  }
+
+  venues.forEach((v, i) => {
+    const dist = v._dist ? ` (${v._dist.toFixed(1)}km)` : '';
+    const catLabel = v._cat[chatLang] || v._cat.en;
+    parts.push(`\n${v._cat.emoji} <strong>${v._name}</strong>${dist}\n<span style="color:var(--text-muted);font-size:11px">${catLabel} &middot; ${v._city}</span>`);
+  });
+
+  if (chatLang === 'zh') {
+    if (parsed.age && parsed.age <= 3) parts.push('\n\u{1F4A1} 小贴士：低龄宝宝推荐儿童农场和室内游乐场，安全又有趣！');
+    if (parsed.categories.has('indoor_playground')) parts.push('\n\u{1F4A1} Urban Planet 和 SuperPark 是西班牙雨天遛娃的好去处！');
+    parts.push('\n点击场地名称可在地图上查看位置。');
+  } else if (chatLang === 'es') {
+    if (parsed.age && parsed.age <= 3) parts.push('\n\u{1F4A1} Consejo: las granjas escuela y parques infantiles interiores son ideales para los mas pequenos.');
+    parts.push('\nHaz clic en un lugar para verlo en el mapa.');
+  } else {
+    if (parsed.age && parsed.age <= 3) parts.push("\n\u{1F4A1} Tip: Children's farms and indoor playgrounds are great for toddlers!");
+    parts.push('\nClick a venue name to see it on the map.');
+  }
+
+  return parts.join('');
+}
+
+let chatOpen = false;
+
+function toggleChat(open) {
+  chatOpen = open;
+  document.getElementById('chatPanel').classList.toggle('open', open);
+  document.getElementById('chatFab').classList.toggle('hidden', open);
+  if (open && document.getElementById('chatMessages').children.length === 0) {
+    initChat();
+  }
+  if (open) document.getElementById('chatInput').focus();
+}
+
+function initChat() {
+  const chatGreetings = {
+    en: "Hi! I'm your Spain family outing assistant.\n\nTell me about your situation:\n\u2022 Which city are you in?\n\u2022 How old are your kids?\n\u2022 Indoor or outdoor?\n\u2022 Any interests?\n\nI'll recommend the best places for your family!",
+    zh: '你好！我是西班牙亲子出行助手。\n\n告诉我你的情况，比如：\n\u2022 你在哪个城市？\n\u2022 孩子多大？\n\u2022 想要室内还是室外？\n\u2022 对什么感兴趣？\n\n我会根据你的需求推荐最合适的去处！',
+    es: "Hola! Soy tu asistente de actividades familiares en Espana.\n\nCuentame:\n\u2022 En que ciudad estas?\n\u2022 Que edad tienen tus hijos?\n\u2022 Interior o exterior?\n\u2022 Algun interes especial?\n\nTe recomendare los mejores sitios!",
+  };
+  addBotMessage(chatGreetings[LANG.current] || chatGreetings.en);
+  showQuickActions();
+}
+
+function showQuickActions() {
+  const el = document.getElementById('chatQuickActions');
+  const allActions = {
+    en: [
+      ['🏠 Indoor Madrid', 'Indoor activities in Madrid for rainy day'],
+      ['🦁 Zoo near Barcelona', 'Zoo or farm near Barcelona for 3 year old'],
+      ['🏖️ Beach Costa del Sol', 'Beach near Malaga for kids'],
+      ['🏰 Alhambra Granada', 'Historic sites for 8 year old near Granada'],
+    ],
+    zh: [
+      ['🏠 Madrid室内玩', '我在Madrid，下雨天想找室内游乐场'],
+      ['🦁 带3岁宝宝看动物', '我孩子3岁，想去看动物，在巴塞罗那附近'],
+      ['🏖️ 周末海滩推荐', '周末想带孩子去海滩，从马拉加出发'],
+      ['🏰 历史古迹推荐', '想带8岁孩子去看古迹，在格拉纳达附近'],
+    ],
+    es: [
+      ['🏠 Interior Madrid', 'Actividades de interior en Madrid para dia de lluvia'],
+      ['🦁 Zoo cerca de Barcelona', 'Zoo o granja cerca de Barcelona para nino de 3 anos'],
+      ['🏖️ Playa Costa del Sol', 'Playa cerca de Malaga para ninos'],
+      ['🏰 Alhambra Granada', 'Sitios historicos para nino de 8 anos cerca de Granada'],
+    ],
+  };
+  const actions = allActions[LANG.current] || allActions.en;
+  el.innerHTML = actions.map(([label, msg]) =>
+    `<button class="chat-quick-btn" onclick="sendQuickMsg('${msg.replace(/'/g,"\\'")}')">${label}</button>`
+  ).join('');
+}
+
+function sendQuickMsg(msg) {
+  document.getElementById('chatInput').value = msg;
+  handleChatSend();
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function addBotMessage(text) {
+  const el = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg bot';
+  div.innerHTML = escapeHtml(text).replace(/\n/g, '<br>');
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function addUserMessage(text) {
+  const el = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg user';
+  div.textContent = text;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function showTyping() {
+  const el = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'chat-typing';
+  div.id = 'chatTyping';
+  div.innerHTML = '<span></span><span></span><span></span>';
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('chatTyping');
+  if (t) t.remove();
+}
+
+function handleChatSend() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  addUserMessage(msg);
+  input.value = '';
+
+  document.getElementById('chatQuickActions').innerHTML = '';
+
+  showTyping();
+
+  setTimeout(() => {
+    removeTyping();
+    const parsed = parseUserMessage(msg);
+    const venues = recommendVenues(parsed);
+    const response = buildChatResponse(parsed, venues);
+
+    let venueChips = '';
+    if (venues.length > 0) {
+      venueChips = '<div style="margin-top:8px">' + venues.map(v =>
+        `<span class="chat-venue-chip" onclick="chatShowVenue(${v.lat},${v.lon},'${v._name.replace(/'/g,"\\'")}')">${v._cat.emoji} ${v._name}</span>`
+      ).join('') + '</div>';
+    }
+
+    addBotMessage(response + venueChips);
+  }, 600 + Math.random() * 400);
+}
+
+function chatShowVenue(lat, lon, name) {
+  map.flyTo([lat, lon], 14, { duration: 1 });
+  const v = state.allVenues.find(x => x.name === name);
+  if (v) selectVenue(v.id);
+  if (window.innerWidth <= 768) toggleChat(false);
+}
+
+document.getElementById('chatInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); handleChatSend(); }
+});
+
+// -- FAVORITES --
+function toggleFavorite(venueId, btnEl) {
+  const idx = state.favorites.indexOf(venueId);
+  if (idx >= 0) {
+    state.favorites.splice(idx, 1);
+    if (btnEl) { btnEl.classList.remove('favorited'); btnEl.textContent = '\u2661'; }
+  } else {
+    state.favorites.push(venueId);
+    if (btnEl) { btnEl.classList.add('favorited'); btnEl.textContent = '\u2764\uFE0F'; }
+  }
+  if (btnEl) {
+    btnEl.classList.remove('bounce');
+    void btnEl.offsetWidth;
+    btnEl.classList.add('bounce');
+  }
+  localStorage.setItem('es-kids-explorer-favorites', JSON.stringify(state.favorites));
+  buildFilterBar();
+  if (state.showFavoritesOnly) {
+    state.displayed = 0;
+    applyFilter();
+  }
+}
+
+function toggleFavoritesFilter() {
+  state.showFavoritesOnly = !state.showFavoritesOnly;
+  if (state.showFavoritesOnly) {
+    state.activeCategory = null;
+  }
+  state.displayed = 0;
+  applyFilter();
+  buildFilterBar();
+}
+
+function searchVenueFromAutocomplete(lat, lon, venueId, venueName) {
+  autocompleteEl.classList.remove('open');
+  searchInput.value = venueName;
+  map.flyTo([lat, lon], 16, { duration: 1 });
+  const v = state.allVenues.find(x => x.id === venueId);
+  if (v) {
+    selectVenue(v.id);
+  } else {
+    L.popup()
+      .setLatLng([lat, lon])
+      .setContent(`<div class="popup-content"><div class="popup-name">${escapeHtml(venueName)}</div></div>`)
+      .openOn(map);
+  }
+}
+
+// -- GEOLOCATION --
+function activateNearMe() {
+  autocompleteEl.classList.remove('open');
+  const btn = document.getElementById('nearmeBtn');
+  if (!navigator.geolocation) {
+    showToast(T[LANG.current].nearMeError);
+    return;
+  }
+  btn.classList.add('active');
+  showToast(T[LANG.current].nearMeSearching, 2000);
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      state.userLocation = [lat, lon];
+      if (state.userLocationMarker) {
+        map.removeLayer(state.userLocationMarker);
+      }
+      state.userLocationMarker = L.circleMarker([lat, lon], {
+        radius: 10, color: '#4285F4', fillColor: '#4285F4',
+        fillOpacity: 0.5, weight: 3, opacity: 0.8,
+      }).addTo(map).bindPopup(T[LANG.current].yourLocation);
+      state.displayed = 0;
+      applyFilter();
+      buildFilterBar();
+      map.flyTo([lat, lon], 11, { duration: 1 });
+      showToast(T[LANG.current].sortedByDistance, 2000);
+    },
+    (err) => {
+      btn.classList.remove('active');
+      if (err.code === 1) {
+        showToast(T[LANG.current].nearMePermDenied, 4000);
+      } else {
+        showToast(T[LANG.current].nearMeError);
+      }
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+// -- MOBILE BOTTOM SHEET --
+(function initBottomSheet() {
+  const sidebar = document.getElementById('sidebarSheet');
+  const handle = document.getElementById('bottomSheetHandle');
+  if (!handle) return;
+
+  const SNAP_COLLAPSED = 25;
+  const SNAP_HALF = 50;
+  const SNAP_FULL = 90;
+  let sheetPos = SNAP_COLLAPSED;
+  let startY = 0, startPos = 0, dragging = false;
+
+  function isMobile() { return window.innerWidth <= 768; }
+
+  function setSheetPosition(pct) {
+    if (!isMobile()) { sidebar.style.transform = ''; sidebar.style.height = ''; return; }
+    sheetPos = pct;
+    const h = Math.min(pct, 90);
+    sidebar.style.height = h + 'dvh';
+    sidebar.style.transform = 'translateY(0)';
+  }
+
+  handle.addEventListener('touchstart', (e) => {
+    if (!isMobile()) return;
+    dragging = true;
+    startY = e.touches[0].clientY;
+    startPos = sheetPos;
+    sidebar.style.transition = 'none';
+  }, { passive: true });
+
+  handle.addEventListener('touchmove', (e) => {
+    if (!dragging || !isMobile()) return;
+    const dy = startY - e.touches[0].clientY;
+    const dvh = (dy / window.innerHeight) * 100;
+    const newPos = Math.max(10, Math.min(90, startPos + dvh));
+    sidebar.style.height = newPos + 'dvh';
+  }, { passive: true });
+
+  handle.addEventListener('touchend', (e) => {
+    if (!dragging || !isMobile()) return;
+    dragging = false;
+    sidebar.style.transition = 'height 0.3s cubic-bezier(.4,0,.2,1)';
+    const currentH = parseFloat(sidebar.style.height) || SNAP_COLLAPSED;
+    const snaps = [SNAP_COLLAPSED, SNAP_HALF, SNAP_FULL];
+    let closest = snaps[0];
+    let minDist = Math.abs(currentH - snaps[0]);
+    for (const s of snaps) {
+      const d = Math.abs(currentH - s);
+      if (d < minDist) { minDist = d; closest = s; }
+    }
+    setSheetPosition(closest);
+  });
+
+  function initMobileSheet() {
+    if (isMobile()) {
+      sidebar.style.transition = 'height 0.3s cubic-bezier(.4,0,.2,1)';
+      setSheetPosition(SNAP_COLLAPSED);
+    } else {
+      sidebar.style.transform = '';
+      sidebar.style.height = '';
+      sidebar.style.transition = '';
+    }
+  }
+  window.addEventListener('resize', initMobileSheet);
+  initMobileSheet();
+})();
+
+// -- VENUE DETAIL PANEL --
+function openDetailPanel(venueId) {
+  const v = state.allVenues.find(x => x.id === venueId);
+  if (!v) return;
+  const panel = document.getElementById('venueDetailPanel');
+  const body = document.getElementById('detailPanelBody');
+  const titleEl = document.getElementById('detailPanelTitle');
+  const t = T[LANG.current];
+  titleEl.textContent = t.venueDetails;
+  const isFav = state.favorites.includes(v.id);
+
+  let html = '';
+  html += `<div class="detail-venue-icon" style="background:${v.category.bg}">${v.category.emoji}</div>`;
+  html += `<div class="detail-venue-name">${escapeHtml(v.name)}</div>`;
+  if (v.nameZh) html += `<div class="detail-venue-name-zh">${escapeHtml(v.nameZh)}</div>`;
+  html += `<span class="detail-category-badge" style="background:${v.category.bg};color:${v.category.color}">
+    ${v.category.emoji} ${v.category[LANG.current] || v.category.en}
+  </span>`;
+
+  if (v.address) {
+    html += `<div class="detail-info-row"><span class="detail-icon">📍</span><span>${escapeHtml(v.address)}</span></div>`;
+  }
+  if (v.openingHours) {
+    html += `<div class="detail-info-row"><span class="detail-icon">\u{1F552}</span><span>${escapeHtml(translateHours(v.openingHours))}</span></div>`;
+  }
+  if (v.phone) {
+    html += `<div class="detail-info-row"><span class="detail-icon">\u{1F4DE}</span><a href="tel:${v.phone}">${escapeHtml(v.phone)}</a></div>`;
+  }
+
+  html += '<div class="detail-actions">';
+  if (v.website) {
+    html += `<a class="detail-btn detail-btn-website" href="${v.website}" target="_blank" rel="noopener">
+      🔗 ${t.visitWebsite}
+    </a>`;
+  }
+  html += `<a class="detail-btn detail-btn-navigate" href="https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lon}" target="_blank" rel="noopener">
+    🧭 ${t.navigateTo}
+  </a>`;
+  html += `<button class="detail-btn detail-btn-favorite ${isFav ? 'favorited' : ''}" id="detailFavBtn" onclick="toggleDetailFavorite('${v.id.replace(/'/g,"\\'")}')">
+    ${isFav ? '❤️' : '♡'} ${isFav ? t.favorited : t.addFavorite}
+  </button>`;
+  html += '</div>';
+
+  body.innerHTML = html;
+  panel.classList.add('open');
+}
+
+function closeDetailPanel() {
+  document.getElementById('venueDetailPanel').classList.remove('open');
+}
+
+function toggleDetailFavorite(venueId) {
+  toggleFavorite(venueId, null);
+  const btn = document.getElementById('detailFavBtn');
+  const t = T[LANG.current];
+  const isFav = state.favorites.includes(venueId);
+  if (btn) {
+    btn.className = 'detail-btn detail-btn-favorite' + (isFav ? ' favorited' : '');
+    btn.innerHTML = `${isFav ? '❤️' : '♡'} ${isFav ? t.favorited : t.addFavorite}`;
+  }
+  renderList();
+}
+
+const _origSelectVenue = selectVenue;
+window.selectVenue = function(id) {
+  _origSelectVenue(id);
+  openDetailPanel(id);
+};
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeDetailPanel();
+});
+
+// -- AGE SUITABILITY FILTER --
+const AGE_FILTER_RANGES = [
+  { id: 'all', en: 'All ages', zh: '所有年龄', es: 'Todas las edades', emoji: '', categories: null },
+  { id: '0-3', en: '0-3', zh: '0-3岁', es: '0-3 anos', emoji: '👶', categories: ['children_farm','playground','indoor_playground','beach','chinese_restaurant','buffet'] },
+  { id: '3-6', en: '3-6', zh: '3-6岁', es: '3-6 anos', emoji: '🧒', categories: ['children_farm','playground','indoor_playground','beach','chinese_restaurant','buffet','zoo','aquarium','theme_park','nature','museum'] },
+  { id: '6-12', en: '6-12', zh: '6-12岁', es: '6-12 anos', emoji: '🧒', categories: null },
+];
+
+let activeAgeFilter = 'all';
+
+function setAgeFilter(ageId) {
+  activeAgeFilter = ageId;
+  if (ageId !== 'all') {
+    state.activeCategory = null;
+    state.showFavoritesOnly = false;
+  }
+  state.displayed = 0;
+  applyFilter();
+  buildFilterBar();
+  buildAgeFilterPills();
+}
+
+function buildAgeFilterPills() {
+  const existing = document.getElementById('ageFilterGroup');
+  if (existing) existing.remove();
+
+  const bar = document.getElementById('filterBar');
+  const group = document.createElement('div');
+  group.className = 'age-filter-group';
+  group.id = 'ageFilterGroup';
+
+  AGE_FILTER_RANGES.forEach(age => {
+    const pill = document.createElement('button');
+    pill.className = 'age-pill' + (activeAgeFilter === age.id ? ' active' : '');
+    const label = age[LANG.current] || age.en;
+    pill.innerHTML = age.emoji ? `${age.emoji} ${label}` : label;
+    pill.onclick = () => setAgeFilter(age.id);
+    group.appendChild(pill);
+  });
+
+  bar.appendChild(group);
+}
+
+// -- WEATHER --
+const INDOOR_CATEGORIES = ['indoor_playground','museum','aquarium','theatre','buffet','chinese_restaurant','sports'];
+let weatherBannerDismissed = false;
+
+async function fetchWeather() {
+  try {
+    const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=40.42&longitude=-3.70&current=temperature_2m,rain,weather_code');
+    const data = await res.json();
+    if (!data.current) return;
+
+    const temp = Math.round(data.current.temperature_2m);
+    const rain = data.current.rain || 0;
+    const code = data.current.weather_code || 0;
+
+    let emoji = '\u2600\uFE0F';
+    if (code >= 61) emoji = '🌧️';
+    else if (code >= 51) emoji = '🌦️';
+    else if (code >= 45) emoji = '🌫️';
+    else if (code >= 3) emoji = '\u26C5';
+
+    const badge = document.getElementById('weatherBadge');
+    badge.innerHTML = `${emoji} ${temp}&deg;C`;
+    badge.style.display = 'flex';
+
+    const isRaining = rain > 0 || code >= 61;
+    if (isRaining && !weatherBannerDismissed) {
+      const banner = document.getElementById('weatherBanner');
+      document.getElementById('weatherBannerText').textContent = T[LANG.current].weatherBannerText;
+      document.getElementById('weatherBannerBtn').textContent = T[LANG.current].weatherBannerBtn;
+      banner.style.display = 'flex';
+    }
+  } catch (e) {
+    console.log('Weather fetch failed:', e.message);
+  }
+}
+
+function filterIndoorWeather() {
+  activeAgeFilter = 'all';
+  state.showFavoritesOnly = false;
+  state.activeCategory = null;
+  state.displayed = 0;
+  let list = state.allVenues.filter(v => INDOOR_CATEGORIES.includes(v.category.id));
+  if (state.userLocation) {
+    list.forEach(v => {
+      v._userDist = haversine(state.userLocation[0], state.userLocation[1], v.lat, v.lon);
+    });
+    list.sort((a, b) => a._userDist - b._userDist);
+  }
+  state.filtered = list;
+  renderList();
+  renderMarkers();
+  buildFilterBar();
+  buildAgeFilterPills();
+  showToast(T[LANG.current].showingIndoor, 2000);
+  dismissWeatherBanner();
+}
+
+function dismissWeatherBanner() {
+  weatherBannerDismissed = true;
+  document.getElementById('weatherBanner').style.display = 'none';
+}
+
+// -- INIT --
+buildFilterBar();
+buildAgeFilterPills();
+setLang('en');
+loadStaticVenues();
+fetchWeather();
+</script>
+</body>
+</html>
